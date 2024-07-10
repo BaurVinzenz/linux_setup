@@ -35,7 +35,7 @@ c_br='\033[90m'     # gray     - branches
 
 # helper function for shell promt
 parse_git_br() {
-    git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/[|1]/'
+    git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/[\1]/'
 }
 
 # set shell promt

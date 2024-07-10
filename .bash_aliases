@@ -17,6 +17,6 @@ function mkcd {
 
 alias git_b='git branch'
 alias git_co='git checkout'
-alias git_st='git status'
+alias git_s='git status'
 alias git_p='git pull && git submodule update --init --recursive'
 

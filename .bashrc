@@ -34,7 +34,6 @@ c_dir='\033[36m'    # cyan     - directories
 c_br='\033[90m'     # gray     - branches
 
 export TERM=xterm-256color
-
 # helper function for shell promt
 parse_git_br() {
     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/[\1]/'

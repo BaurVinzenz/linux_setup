@@ -33,6 +33,7 @@ c_usrh='\033[32m'   # green    - user and hostname
 c_dir='\033[36m'    # cyan     - directories
 c_br='\033[90m'     # gray     - branches
 
+export TERM=xterm-256color
 # helper function for shell promt
 parse_git_br() {
     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/[\1]/'
@@ -44,8 +45,16 @@ export PS1="\[${c_usrh}\]\u@\h ${c_dir}\w ${c_br}\$(parse_git_br)${c_none}$ "
 # colored GCC warnings and errors
 export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
 
-# adapt ls colors
-LS_COLORS="${LS_COLORS}:di=01;95:*.c=01;96:*.h=01;96:*.cpp=01;96:*.hpp=01;96"
+# configure ls colors
+# modifiers: 0=default, 1=bold, 4=underlined, 5=flashing text, 7=reverse field
+# fg colors: 31=red, 32=green, 33=orange, 34=blue, 35=purple, 36=cyan, 37=gray,
+#            90=dark gray, 91=light red, 92=light green, 93=yellow,
+#            94=light blue, 95=light purple, 96=turquoise
+# bg colors: 40=black, 41=red, 42=green, 43=orange, 44=blue, 45=purple, 46=cyan,
+#            47=gray, 100=dark gray, 101=light red, 102=light green, 103=yellow,
+#            104=light blue, 105=light purple, 106=turquoise
+LS_COLORS="${LS_COLORS}:di=01;90:*.c=00;31:*.h=00;31:*.cpp=00;31:*.hpp=00;31"
+export LS_COLORS
 
 # enable programmable completion features
 if ! shopt -oq posix; then

@@ -51,14 +51,12 @@ function git_bm {
     echo "${bn}"
     case $opt in
         c)  # checkout local branch
-            echo "integer?"
             if [ $bn -gt ${#b[@]} ]; then
                 echo "branch index out of bounds, aborting"
             else
                 echo -e "${c_none}checking out branch ${b[$bn]}${c_none}"
                 git checkout ${b[bn]}
             fi
-            echo "integer ober"
         ;;
         d)  # delete branch
             if [ $bn -eq 0 ]; then

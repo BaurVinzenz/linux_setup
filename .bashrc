@@ -34,13 +34,14 @@ c_dir='\033[36m'    # cyan     - directories
 c_br='\033[90m'     # gray     - branches
 
 export TERM=xterm-256color
+
 # helper function for shell promt
 parse_git_br() {
     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/[\1]/'
 }
 
 # set shell promt
-export PS1="\[${c_usrh}\]\u@\h ${c_dir}\w ${c_br}\$(parse_git_br)${c_none}$ "
+export PS1="\[${c_usrh}\]\u@\h ${c_dir}\w ${c_br}\$(parse_git_br)${c_none}\n$ "
 
 # colored GCC warnings and errors
 export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'

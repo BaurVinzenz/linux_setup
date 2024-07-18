@@ -36,7 +36,12 @@ function git_bm {
                 b+=( "${l:2}" )
             fi
         done < <( git branch)
-        echo -e "current branch: ${c_br}${cb}"
+        echo -e "${c_none}current branch: ${c_br}${cb}"
+        
+        if [ -z "$b" ]; then
+            echo -e "${c_none}no other local branches, aborting"
+            return
+        fi 
         
         # print branches with indexes
         for ((i=0; i<${#b[@]}; ++i)); do
@@ -55,7 +60,7 @@ function git_bm {
         else
             case $bn in
                 '' | *[!0-9]*)
-                echo "$bn is not a number, aborting"
+                echo -e "${c_none}$bn is not a number, aborting"
                 return
                 ;;
             esac
@@ -66,7 +71,7 @@ function git_bm {
         case $opt in
             c)  # checkout local branch
                 if [ $bn -gt ${#b[@]} ]; then
-                    echo "branch index out of bounds, aborting"
+                    echo -e "${c_none}branch index out of bounds, aborting"
                 else
                     echo -e "${c_none}checking out branch ${b[$bn]}${c_none}"
                     git checkout ${b[bn]}
@@ -75,11 +80,11 @@ function git_bm {
                 ;;
     
             d)  # delete branch
-                if [ $bn -eq 0 ]; then
-                    echo "main cannot be deleted, aborting"
+                if [ "${b[$bn]}" = "main" ]; then
+                    echo -e "${c_none}main cannot be deleted, aborting"
                     break
                 elif [ $bn -gt ${#b[@]} ]; then
-                    echo "branch index out of bounds, aborting"
+                    echo -e "${c_none}branch index out of bounds, aborting"
                     break
                 else
                     echo -e "${c_none}deleting branch ${b[$bn]}${c_none}"
@@ -97,7 +102,7 @@ function git_bm {
                 ;;
     
             *)
-                echo "input ${bn} is not a valid option, aborting"
+                echo -e "${c_none}input ${bn} is not a valid option, aborting"
                 break
             ;;
         esac

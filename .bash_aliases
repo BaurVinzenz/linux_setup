@@ -24,49 +24,45 @@ alias git_usm='git submodule update --init --recursive'
 
 # branch manager to simplify branch management
 function git_bm {
-    # read branches
-    #b=("main")  # main/master
-    b=()
-    while IFS= read -r l; do
-        if [ "${l:0:1}" = "*" ]; then
-            cb="${l:2}"
-            echo "active"
-        elif [ "${l}" = "  main" ]; then  # main/master
-            #b+=( "${l:2}" )
-            b=("main" "${b[@]}") 
-            #b=("${b[@]:1}")
-            echo "main"
-            #arr=("new_element" "${arr[@]}")
-        else
-            b+=( "${l:2}" )
-            echo "other"
-        fi
-    done < <( git branch)
-    echo -e "current branch: ${c_br}${cb}"
-    
-    # print branches with indexes
-    for ((i=0; i<${#b[@]}; ++i)); do
-        echo -e "${c_none}$(printf "[%02d]" $i) ${c_br}${b[i]}"
-    done
-    echo -e "${c_none}options: [c] checkout / [d] delete / [e] exit"
-    echo -n "enter option followed by branch index: "
-    read inp
-    
-    # read and process user input
-    opt=${inp:0:1}
-    bn=$(sed "s/ //g" <<< ${inp:1})
-    if [ "$opt" != "e" ]; then
-        case $bn in
-            '' | *[!0-9]*)
-            echo "$bn is not a number, aborting"
-            return
-            ;;
-        esac
-        bn=$(expr "$bn" + 0)
-    fi
-
-    # perform requested action
     while : ; do  # allow multiple deletions
+        # read branches
+        b=()
+        while IFS= read -r l; do
+            if [ "${l:0:1}" = "*" ]; then
+                cb="${l:2}"
+            elif [ "${l}" = "  main" ]; then
+                b=("main" "${b[@]}") 
+            else
+                b+=( "${l:2}" )
+            fi
+        done < <( git branch)
+        echo -e "current branch: ${c_br}${cb}"
+        
+        # print branches with indexes
+        for ((i=0; i<${#b[@]}; ++i)); do
+            echo -e "${c_none}$(printf "[%02d]" $i) ${c_br}${b[i]}"
+        done
+        echo -e "${c_none}options: [c] checkout / [d] delete / [e] exit"
+        echo -n "enter option followed by branch index: "
+        read inp
+    
+        # read and process user input
+        opt=${inp:0:1}
+        bn=$(sed "s/ //g" <<< ${inp:1})
+        if [ "$opt" = "e" ]; then
+            echo "exit"
+            return            
+        else
+            case $bn in
+                '' | *[!0-9]*)
+                echo "$bn is not a number, aborting"
+                return
+                ;;
+            esac
+            bn=$(expr "$bn" + 0)
+        fi
+
+        # perform requested action
         case $opt in
             c)  # checkout local branch
                 if [ $bn -gt ${#b[@]} ]; then
@@ -76,13 +72,15 @@ function git_bm {
                     git checkout ${b[bn]}
                 fi
                 break
-            ;;
+                ;;
     
             d)  # delete branch
                 if [ $bn -eq 0 ]; then
                     echo "main cannot be deleted, aborting"
+                    break
                 elif [ $bn -gt ${#b[@]} ]; then
                     echo "branch index out of bounds, aborting"
+                    break
                 else
                     echo -e "${c_none}deleting branch ${b[$bn]}${c_none}"
                     git branch -d ${b[$bn]}
@@ -95,13 +93,9 @@ function git_bm {
                         fi
                     fi
                 fi
-            ;;
-    
-            e)
-                echo "exit"
-                break
+                echo ""
                 ;;
-
+    
             *)
                 echo "input ${bn} is not a valid option, aborting"
                 break

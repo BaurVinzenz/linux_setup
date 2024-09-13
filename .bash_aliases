@@ -9,6 +9,16 @@ function mkcd {
         mkdir "$1" && cd "$1"
     fi
 }
+
+unzd() {
+    if [[ $# != 1 ]]; then
+        echo "argument missing"
+        return 1
+    fi
+    target="${1%.zip}"
+    unzip "$1" -d "${target##*/}"
+}
+
  
 
 #===============================================================================

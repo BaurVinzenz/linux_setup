@@ -74,12 +74,16 @@ fi
 # basic aliases
 alias ls='ls --color=auto'
 alias la='ls -A'
+alias lh='ls -lh'
 alias grep='grep --color=auto'
 alias fgrep='fgrep --color=auto'
 alias egrep='egrep --color=auto'
 
-# include aliases from external file
-if [ -f ~/.bash_aliases ]; then
-    . ~/.bash_aliases
+# include aliases from external files
+if [ -f ~/.public_aliases ]; then
+    . ~/.public_aliases
 fi
 
+if [ -f ~/.private_aliases ]; then
+    . ~/.private_aliases
+fi

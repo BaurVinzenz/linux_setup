@@ -2,24 +2,44 @@
 # utility aliases and functions
 #===============================================================================
 
+# remove directory
 alias rmd='rm -r'
 
-function mkcd {
+# make new dir and enter it
+mkcd() {
     if [ "$#" -eq 1 ]; then
         mkdir "$1" && cd "$1"
     fi
 }
 
+# unzip file into new directory with same name
 unzd() {
     if [[ $# != 1 ]]; then
-        echo "argument missing"
+        echo "argument missing, abort"
         return 1
     fi
     target="${1%.zip}"
     unzip "$1" -d "${target##*/}"
 }
 
- 
+# simple c build command for single file
+bld_c() {
+    if [[ $# != 1 ]]; then
+        echo "argument missing, abort"
+        return 1
+    fi
+    gcc -Wall -o prog "$1"
+}
+
+# simple c++ build command for single file
+bld_c() {
+    if [[ $# != 1 ]]; then
+        echo "argument missing, abort"
+        return 1
+    fi
+    g++ -Wall -o prog "$1"
+}
+
 
 #===============================================================================
 # git related aliases and functions
@@ -33,7 +53,7 @@ alias git_l='git log'
 alias git_usm='git submodule update --init --recursive'
 
 # branch manager to simplify branch management
-function git_bm {
+git_bm() {
     while : ; do  # allow multiple deletions
         # read branches
         b=()

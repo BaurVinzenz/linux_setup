@@ -6,7 +6,7 @@
 alias rmd='rm -r'
 
 # make new dir and enter it
-function mkcd {
+mkcd() {
     if [ "$#" -eq 1 ]; then
         mkdir "$1" && cd "$1"
     fi
@@ -52,8 +52,17 @@ alias git_p='git pull'
 alias git_l='git log'
 alias git_usm='git submodule update --init --recursive'
 
+# git push set upstream
+git_pu() {
+    if [[ $# != 1 ]]; then
+        echo "argument missing, abort"
+        return 1
+    fi
+    git push --set-upstream origin "$1"
+}
+
 # branch manager to simplify branch management
-function git_bm {
+git_bm() {
     while : ; do  # allow multiple deletions
         # read branches
         b=()

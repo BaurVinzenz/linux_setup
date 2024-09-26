@@ -13,7 +13,7 @@ mkcd() {
 }
 
 # unzip file into new directory with same name
-unzd() {
+uzd() {
     if [[ $# != 1 ]]; then
         echo "argument missing, abort"
         return 1

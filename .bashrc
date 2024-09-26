@@ -78,6 +78,7 @@ alias lh='ls -lh'
 alias grep='grep --color=auto'
 alias fgrep='fgrep --color=auto'
 alias egrep='egrep --color=auto'
+alias gi='grep -i'  # ignore case
 
 # include aliases from external files
 if [ -f ~/.public_aliases ]; then

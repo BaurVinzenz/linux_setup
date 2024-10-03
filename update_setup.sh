@@ -35,6 +35,6 @@ for f in ${a[@]}; do
     fi
 done
 
-source ~/.bashrc
-
 echo "update successful"
+echo "run 'source ~/.bashrc' to reload bash configuration"
+

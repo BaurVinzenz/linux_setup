@@ -50,7 +50,6 @@ bld_cpp() {
 }
 
 # install .deb files
-install '.deb' file                                                                    
 inst_deb () {
    if [ "$#" -ne 1 ]; then
        echo "err: invalid number of input arguments - expecting one"

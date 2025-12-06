@@ -1,3 +1,6 @@
+# debug option
+dbg_bashrc_source=false
+
 # if not running interactively, don't do anything
 case $- in
     *i*) ;;
@@ -86,7 +89,16 @@ alias gi='grep -i'                  # grep ignore case
 # includes
 #===============================================================================
 
+# include private .bashrc stuff
 if [ -f ~/.private_cfg ]; then
     . ~/.private_cfg
+elif [ "$dbg_bashrc_source" = true ]; then 
+    echo "err: private config not found"
 fi
 
+# include command line utility tools
+if [ -f $tools_include_path/.shell_tools ]; then
+    . $tools_include_path/.shell_tools
+elif [ "$dbg_bashrc_source" = true ]; then 
+    echo "err: shell tools not found"
+fi

@@ -79,85 +79,14 @@ alias lh='ls -d .!(|.) -1'          # list hidden files - one per line
 alias ll='ls -AlF'                  # list (almost) all in long format with indicator
 
 alias grep='grep --color=always'    # global regular expression print with color coding
+alias gi='grep -i'                  # grep ignore case
 
 
 #===============================================================================
-# functions
+# includes
 #===============================================================================
 
-# create new directory and change current working directory to new dir
-mkcd () {
-    if [ "$#" -ne 1 ]; then
-        echo "err: invalid number of input arguments - expecting one"
-        return 1
-    fi
-    mkdir "$1" && cd "$1"
-}
-
-# delete complete directories - utilize '/*' to delete only contents
-rmd () {
-    if [ "$#" -lt 1 ]; then
-        echo "err: invalid number of input arguments - expecting at least one"
-        return 1
-    fi
-    for arg in "$@"; do
-        sudo rm -R "$arg"
-    done
-}
-
-# unzip archive into new directory with same name
-uzd () {
-    if [ "$#" -ne 1 ]; then
-        echo "err: invalid number of input arguments - expecting one"
-        return 1
-    fi
-    target="${1%.zip}"
-    unzip "$1" -d "${target##*/}"
-}
-
-# build simple c program with gnu compiler collection c compiler
-bld_c () {
-    if [ "$#" -ne 1 ]; then
-        echo "err: invalid number of input arguments - expecting one"
-        return 1
-    elif [ "${1##*.}" != "c" ]; then
-        echo "err: invalid or missing input file extension - expecting '.c'"
-        return 1
-    fi
-    gcc -Wall -o "${1%.*}" "$1"
-}
-
-# build simple c++ program with gnu compiler collection c++ compiler
-bld_cpp () {
-    if [ "$#" -ne 1 ]; then
-        echo "err: invalid number of input arguments - expecting one"
-        return 1
-    elif [ "${1##*.}" != "cpp" ] && [ "${1##*.}" != "cc" ]; then
-        echo "err: invalid or missing input file extension - expecting '.cc' or '.cpp'"
-        return 1
-    fi
-    g++ -Wall -o "${1%.*}" "$1"
-}
-
-# install '.deb' file
-inst_deb () {
-    if [ "$#" -ne 1 ]; then
-        echo "err: invalid number of input arguments - expecting one"
-        return 1
-    elif [ "${1##*.}" != "deb" ]; then
-        echo "err: invalid or missing input file extension - expecting '.cc' or '.cpp'"
-        return 1
-    fi
-    sudo apt-get install "./${1}"
-}
-
-
-#===============================================================================
-# private includes
-#===============================================================================
-
-if [ -f ~/.private_bash_config ]; then
-    . ~/.private_bash_config
+if [ -f ~/.private_cfg ]; then
+    . ~/.private_cfg
 fi
-
 

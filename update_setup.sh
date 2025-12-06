@@ -1,7 +1,7 @@
 # script to setup / update basic machine preferences 
 
 # array of repository configuration files
-a=( ".bashrc" ".vimrc" ".public_aliases" )
+a=( ".bashrc" ".vimrc" )
 
 echo "updating user bash and vim configuration"
 

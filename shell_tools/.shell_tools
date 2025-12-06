@@ -1,0 +1,3 @@
+if [ -f ~/.utility_functions ]; then
+    . ~/.utility_functions
+fi

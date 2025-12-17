@@ -1,13 +1,11 @@
 # script to update basic machine setup
 
-setup_files_cfg=( '.bashrc' '.vimrc' )  # array of configuration files
+setup_files=( '.bashrc' '.vimrc' )  # array of configuration files
 backup_dir_name=backup  # name of directory for backup of current config files
-
-echo 'updating configuration'
 
 # collect existing setup files in home directory to be updated
 existing_setup_files=()
-for f in ${setup_files_cfg[@]}; do
+for f in ${setup_files[@]}; do
     if test -f ~/$f; then
         existing_setup_files=("${existing_setup_files[@]}" "$f")
     fi
@@ -17,7 +15,6 @@ done
 if ! [ ${#existing_setup_files[@]} -eq 0 ]; then
     echo 'by executing this script following existing setup files will be replaced:'
     echo "${existing_setup_files[@]}"
-
     echo -n 'are you sure you want to continue? (y / n): '
     read inp
     if [[ "$inp" != @("y"|"Y") ]]; then
@@ -40,7 +37,7 @@ if ! [ ${#existing_setup_files[@]} -eq 0 ]; then
 fi
 
 # update / copy setup files
-for f in ${setup_files_cfg[@]}; do
+for f in ${setup_files[@]}; do
     if [ -e $f ]; then
         if [ "$f" = ".bashrc" ]; then
             tools_include_path="$(pwd)/shell_tools/"
@@ -55,5 +52,4 @@ for f in ${setup_files_cfg[@]}; do
     fi
 done
 
-echo 'update successful'
-echo "run 'source ~/.bashrc' to reload bash configuration"
+echo "update finished - run 'source ~/.bashrc' to reload bash configuration"

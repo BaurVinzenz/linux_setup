@@ -50,6 +50,7 @@ augroup file
     autocmd Filetype hpp            setlocal ts=4 sw=4 expandtab
     autocmd Filetype c              setlocal ts=8 sw=8 expandtab
     autocmd Filetype h              setlocal ts=8 sw=8 expandtab
+    autocmd FileType make           setlocal noexpandtab tabstop=8 shiftwidth=8 softtabstop=0 list listchars=tab:>-
     autocmd Filetype py             setlocal ts=4 sw=4 expandtab
     autocmd Filetype md             setlocal ts=4 sw=4 expandtab
     autocmd Filetype bashrc         setlocal ts=2 sw=2 expandtab

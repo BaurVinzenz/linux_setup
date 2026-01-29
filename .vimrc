@@ -75,5 +75,8 @@ if &term =~ "xterm"
     let &t_ti.="\e[1 q"  "1=blinking block
     let &t_te.="\e[0 q"  "0=terminal default
 endif
-    
 
+augroup tpp_as_cpp
+  autocmd!
+  autocmd BufRead,BufNewFile *.tpp set filetype=cpp
+augroup END

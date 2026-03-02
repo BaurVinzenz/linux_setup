@@ -1,6 +1,6 @@
 # machine_setup
 
-this repository contains my prefered standard setup for linux machines  
+this repository contains my prefered standard setup for linux machines - currently debian
 feel free to check it out and copy some parts, if you like :)
 
 ## setup steps

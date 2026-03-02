@@ -9,6 +9,7 @@ mkcd() {
     fi
 }
 
+
 # delete complete directories - utilize '/*' to delete only contents
 rmd () {
     if [ "$#" -lt 1 ]; then
@@ -31,23 +32,6 @@ uzd() {
     unzip "$1" -d "${target##*/}"
 }
 
-# simple c build command for single file
-bld_c() {
-    if [[ $# != 1 ]]; then
-        echo "argument missing, abort"
-        return 1
-    fi
-    gcc -Wall -o prog "$1"
-}
-
-# simple c++ build command for single file
-bld_cpp() {
-    if [[ $# != 1 ]]; then
-        echo "argument missing, abort"
-        return 1
-    fi
-    g++ -Wall -o prog "$1"
-}
 
 # install .deb files
 inst_deb () {

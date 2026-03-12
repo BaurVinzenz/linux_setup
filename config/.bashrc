@@ -1,11 +1,12 @@
-# debug option
-dbg_bashrc_source=false
+﻿# debug option – disabled if not defined
+dbg_bashrc_source=${dbg_bashrc_source:-true}
 
 # if not running interactively, don't do anything
 case $- in
     *i*) ;;
       *) return;;
 esac
+
 
 #===============================================================================
 # shell options 
@@ -30,7 +31,6 @@ HISTFILESIZE=2000
 # general settings
 #===============================================================================
 
-# color variables
 c_none='\033[0m'    # no color - standard
 c_usrh='\033[32m'   # green    - user and hostname
 c_dir='\033[36m'    # cyan     - directories
@@ -38,18 +38,23 @@ c_br='\033[90m'     # gray     - branches
 
 export TERM=xterm-256color
 
-# helper function for shell promt
+
+# helper function for shell prompt
 parse_git_br() {
     git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/[\1]/'
 }
 
-# set shell promt
+# set shell prompt
 export PS1="\[${c_usrh}\]\u@\h ${c_dir}\w ${c_br}\$(parse_git_br)${c_none}\n$ "
 
 # colored GCC warnings and errors
 export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
 
+
+#===============================================================================
 # configure ls colors
+#===============================================================================
+
 # modifiers: 0=default, 1=bold, 4=underlined, 5=flashing text, 7=reverse field
 # fg colors: 31=red, 32=green, 33=orange, 34=blue, 35=purple, 36=cyan, 37=gray,
 #            90=dark gray, 91=light red, 92=light green, 93=yellow,
@@ -59,6 +64,7 @@ export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quo
 #            104=light blue, 105=light purple, 106=turquoise
 LS_COLORS="${LS_COLORS}:di=01;90:*.c=00;31:*.h=00;31:*.cpp=00;31:*.hpp=00;31:*.py=00;94"
 export LS_COLORS
+
 
 # enable programmable completion features
 if ! shopt -oq posix; then
@@ -77,7 +83,7 @@ fi
 alias ls='ls --color=always'        # list with color coding
 alias la='ls -A'                    # list all
 alias ld='ls -d */ -1'              # list directories - one per line
-alias lf='ls -p -1 | grep -v '/$''  # list files - one per line
+alias lf='ls -p -1 | grep -v "/$"'  # list files - one per line
 alias lh='ls -d .!(|.) -1'          # list hidden files - one per line
 alias ll='ls -AlF'                  # list (almost) all in long format with indicator
 
@@ -89,16 +95,31 @@ alias gi='grep -i'                  # grep ignore case
 # includes
 #===============================================================================
 
-# include private .bashrc stuff
+# allow user override first
+tools_include_path=${tools_include_path:-"$HOME/setup/machine_setup/dev_tools"}
+export tools_include_path # make tools include path available for other scripts
+
+# load dev tools
+if [ -d "$tools_include_path" ]; then
+    # include dev tools loader only once
+    if [ -f "$tools_include_path/load_dev_tools.sh" ]; then
+        [[ -z "$DEV_TOOLS_LOADED" ]] && . "$tools_include_path/load_dev_tools.sh"
+        export DEV_TOOLS_LOADED=true
+    elif [ "$dbg_bashrc_source" = true ]; then 
+        echo "err: dev tools loader not found at '$tools_include_path/load_dev_tools.sh'"
+    fi
+else
+    [ "$dbg_bashrc_source" = true ] && echo "err: dev tools path '$tools_include_path' does not exist"
+fi
+
+# set aliases for interactive tools
+if [ -x "$tools_include_path/git_bm" ]; then
+    alias git_bm="$tools_include_path/git_bm"
+fi
+
+# include private configs / extensions
 if [ -f ~/.private_cfg ]; then
     . ~/.private_cfg
 elif [ "$dbg_bashrc_source" = true ]; then 
     echo "err: private config not found"
-fi
-
-# include command line utility tools
-if [ -f $tools_include_path/.shell_tools ]; then
-    . $tools_include_path/.shell_tools
-elif [ "$dbg_bashrc_source" = true ]; then 
-    echo "err: shell tools not found"
 fi

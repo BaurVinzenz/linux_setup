@@ -1,7 +1,0 @@
-# defining aliases for shell scripts and including utility functions
-
-if [ -f ${tools_include_path}.utility_functions ]; then
-    . ${tools_include_path}.utility_functions
-elif [ "$dbg_bashrc_source" = true ]; then
-    echo "err: utility functions not found"
-fi

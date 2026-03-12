@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# git_bm git branch manager
+
+MAIN_BRANCH="main"
+
+C_RESET='\033[0m'
+C_GREEN='\033[32m'
+C_BLUE='\033[34m'
+C_RED='\033[31m'
+
+
+print_help() {
+    cat <<EOF
+NAME
+    git_bm — interactive + CLI git branch manager
+
+SYNOPSIS
+    git_bm [OPTION] [BRANCH/TERM]
+
+OPTIONS
+    -i, --interactive    Interactive menu (default)
+    -l, --list           List local branches
+    -s, --search TERM    Search branches by name and interact with results
+    -h, --help           Show this help message
+EOF
+}
+
+
+current_branch() {
+    git branch --show-current
+}
+
+
+list_branches() {
+    mapfile -t branches < <(git branch --format="%(refname:short)")
+
+    # reorder to list main first if it exists
+    local idx
+    for idx in "${!branches[@]}"; do
+        if [[ "${branches[idx]}" == "$MAIN_BRANCH" ]]; then
+            unset branches[idx]
+            branches=("$MAIN_BRANCH" "${branches[@]}")
+            break
+        fi
+    done
+
+    printf "%s\n" "${branches[@]}"
+}
+
+
+branch_exists() {
+    local br=$1
+    git show-ref --verify --quiet "refs/heads/$br"
+}
+
+
+delete_branch() {
+    local br=$1
+    local cb=$(current_branch)
+
+    # protect main
+    if [[ "$br" == "$MAIN_BRANCH" ]]; then
+        echo -e "${C_RED}error:${C_RESET} cannot delete '$MAIN_BRANCH'"
+        return 1
+    fi
+
+    # protect current branch
+    if [[ "$br" == "$cb" ]]; then
+        echo -e "${C_RED}error:${C_RESET} cannot delete current branch"
+        return 1
+    fi
+
+    # support force deletion if necessary
+    git branch -d "$br" 2>/dev/null || {
+        echo -n "Branch '$br' not fully merged. Force delete? (y/n): "
+        read -r resp
+        [[ "$resp" =~ ^[Yy]$ ]] && git branch -D "$br"
+    }
+}
+
+
+checkout_branch() {
+    local br=$1
+
+    if ! branch_exists "$br"; then
+        echo -e "${C_RED}error:${C_RESET} branch '$br' does not exist"
+        return 1
+    fi
+
+    git checkout "$br"
+}
+
+
+interactive_menu() {
+    local menu_branches=("$@")
+
+    if [[ ${#menu_branches[@]} -eq 0 ]]; then
+        mapfile -t menu_branches < <(list_branches)
+    fi
+
+    # loop to allow multiple operations
+    while : ; do
+        local cb=$(current_branch)
+
+        echo -e "current branch: ${C_GREEN}$cb${C_RESET}"
+        echo "branches:"
+
+        for i in "${!menu_branches[@]}"; do
+            local br="${menu_branches[i]}"
+
+            if [[ "$br" == "$cb" ]]; then
+                printf "[%02d] * ${C_GREEN}%s${C_RESET}\n" "$i" "$br"
+            elif [[ "$br" == "$MAIN_BRANCH" ]]; then
+                printf "[%02d]   ${C_BLUE}%s${C_RESET}\n" "$i" "$br"
+            else
+                printf "[%02d]   %s\n" "$i" "$br"
+            fi
+        done
+
+        echo "options: [c] checkout / [d] delete / [e] exit"
+        echo -n "enter option followed by branch index: "
+
+        read -r inp
+
+        # quick checkout if user enters only a number
+        if [[ "$inp" =~ ^[0-9]+$ ]]; then
+            idx=$((inp))
+
+            if [[ $idx -lt ${#menu_branches[@]} ]]; then
+                checkout_branch "${menu_branches[idx]}"
+            else
+                echo -e "${C_RED}error:${C_RESET} invalid input - index out of bounds"
+            fi
+            echo ""
+
+            mapfile -t menu_branches < <(list_branches)
+            continue
+        fi
+
+        local opt=${inp:0:1}
+        if [[ "$opt" == "e" ]]; then
+            return
+        fi
+
+        local idx=${inp:1}
+        if ! [[ "$idx" =~ ^[0-9]+$ ]]; then
+            echo -e "${C_RED}error:${C_RESET} invalid input - '$idx' is not a number"
+            continue
+        fi
+
+        idx=$((idx))  # convert index to integer for array indexing
+        if [[ $idx -ge ${#menu_branches[@]} ]]; then
+            echo -e "${C_RED}error:${C_RESET} invalid input - index out of bounds"
+            continue
+        fi
+
+        case "$opt" in
+            c) checkout_branch "${menu_branches[idx]}" ;;
+            d) delete_branch "${menu_branches[idx]}" ;;
+            *) echo -e "${C_RED}error:${C_RESET} invalid option" ;;
+        esac
+
+        echo ""
+
+        mapfile -t menu_branches < <(list_branches)
+    done
+}
+
+
+search_branches() {
+    local term=$1
+
+    mapfile -t matches < <(git branch --format="%(refname:short)" | grep -i "$term")
+
+    if [[ ${#matches[@]} -eq 0 ]]; then
+        echo -e "${C_RED}error:${C_RESET} no branches matching '$term' found"
+        return 1
+    fi
+
+    interactive_menu "${matches[@]}"
+}
+
+
+main() {
+    git rev-parse --is-inside-work-tree &>/dev/null || {
+        echo -e "${C_RED}error:${C_RESET} not inside a git repository"
+        exit 1
+    }
+
+    if [[ $# -eq 0 ]]; then
+        interactive_menu
+        exit 0
+    fi
+
+    case "$1" in
+        -i|--interactive)
+            interactive_menu
+            exit 0
+            ;;
+        -l|--list)
+            list_branches
+            exit 0
+            ;;
+        -s|--search)
+            shift
+            [[ -z $1 ]] && { echo -e "${C_RED}error:${C_RESET} missing search term"; exit 1; }
+            search_branches "$1"
+            exit 0
+            ;;
+        -h|--help)
+            print_help
+            exit 0
+            ;;
+        *)
+            echo -e "${C_RED}error:${C_RESET} unknown argument: $1"
+            print_help
+            exit 1
+            ;;
+    esac
+}
+
+
+# only run main if executed directly
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi

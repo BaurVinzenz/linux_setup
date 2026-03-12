@@ -1,4 +1,4 @@
-﻿# debug option – disabled if not defined
+# debug option - disabled if not defined
 dbg_bashrc_source=${dbg_bashrc_source:-true}
 
 # if not running interactively, don't do anything

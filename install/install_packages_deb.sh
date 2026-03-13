@@ -1,6 +1,14 @@
 # script to install basic packages on debian distros
 
-packages=( 'vim' 'gcc' 'g++' 'make' 'git' 'python3' )
+packages=(
+    g++
+    gcc
+    geany
+    git
+    make
+    python3
+    vim
+)
 
 # allow exit
 echo 'by executing this script following packages will be installed:'

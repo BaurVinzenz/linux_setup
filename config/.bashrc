@@ -112,11 +112,6 @@ else
     [ "$dbg_bashrc_source" = true ] && echo "err: dev tools path '$tools_include_path' does not exist"
 fi
 
-# set aliases for interactive tools
-if [ -x "$tools_include_path/git_bm" ]; then
-    alias git_bm="$tools_include_path/git_bm"
-fi
-
 # include private configs / extensions
 if [ -f ~/.private_cfg ]; then
     . ~/.private_cfg

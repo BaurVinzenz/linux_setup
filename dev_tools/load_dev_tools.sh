@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # load_dev_tools.sh - dynamically load all helper dev tools in this directory
 
-# define interactive tools for aliasing
-interactive_tools=(git_bm git_sm)
+# --- loading guard ---
+[[ -n "$DEV_TOOLS_LOADED" ]] && return
+DEV_TOOLS_LOADED=true
 
-# ensure validity of debug variable (default to false)
+# debug flag default
 dbg_bashrc_source=${dbg_bashrc_source:-false}
 
 # allow override via environment variable of default path to dev tools 

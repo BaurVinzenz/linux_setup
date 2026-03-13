@@ -1,5 +1,14 @@
-# debug option - disabled if not defined
+# set default tools_include_path
+# default path to dev tools (always set first)
+tools_include_path=${tools_include_path:-"$HOME/setup/machine_setup/dev_tools"}
+export tools_include_path
+
+# debug option
 dbg_bashrc_source=${dbg_bashrc_source:-true}
+
+# guards to prevent double loading
+DEV_TOOLS_LOADED=${DEV_TOOLS_LOADED:-false}
+UTILITY_FUNCTIONS_LOADED=${UTILITY_FUNCTIONS_LOADED:-false}
 
 # if not running interactively, don't do anything
 case $- in
@@ -14,6 +23,7 @@ esac
 
 shopt -s checkwinsize  # adapt lines and columns to window size
 shopt -s histappend    # append to the history file, don't overwrite it
+shopt -s extglob       # enable extended globbing (needed for lh alias)
 set -o vi              # allow vim commands on command line
 
 
@@ -90,21 +100,20 @@ alias ll='ls -AlF'                  # list (almost) all in long format with indi
 alias grep='grep --color=always'    # global regular expression print with color coding
 alias gi='grep -i'                  # grep ignore case
 
+# safe geany function to handle hidden files and background
+ge() {
+    geany "$@" &
+}
 
 #===============================================================================
 # includes
 #===============================================================================
 
-# allow user override first
-tools_include_path=${tools_include_path:-"$HOME/setup/machine_setup/dev_tools"}
-export tools_include_path # make tools include path available for other scripts
-
-# load dev tools
+# load dev tools only once
 if [ -d "$tools_include_path" ]; then
-    # include dev tools loader only once
     if [ -f "$tools_include_path/load_dev_tools.sh" ]; then
-        [[ -z "$DEV_TOOLS_LOADED" ]] && . "$tools_include_path/load_dev_tools.sh"
-        export DEV_TOOLS_LOADED=true
+        [[ "$DEV_TOOLS_LOADED" = false ]] && . "$tools_include_path/load_dev_tools.sh"
+        DEV_TOOLS_LOADED=true
     elif [ "$dbg_bashrc_source" = true ]; then 
         echo "err: dev tools loader not found at '$tools_include_path/load_dev_tools.sh'"
     fi

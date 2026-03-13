@@ -1,4 +1,6 @@
-# utility functions
+[[ -n "$UTILITY_FUNCTIONS_LOADED" ]] && return
+export UTILITY_FUNCTIONS_LOADED=true
+
 C_RESET='\033[0m'
 C_RED='\033[31m'
 

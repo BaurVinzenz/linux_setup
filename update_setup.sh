@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 # update_setup.sh - safely update basic machine setup
 
-# at the top, source utilities
-source "$repo_root/dev_tools/utility_functions.sh"
-
 setup_files=( '.bashrc' '.vimrc' )  # configuration files to update
-backup_dir_name=".backup"  # hidden backup directory
+backup_dir_name=".backup"           # hidden backup directory
 
 # determine the absolute path of this repository
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
 
 # scan for existing setup files in home directory
 existing_setup_files=()
@@ -31,7 +27,6 @@ if [ ${#existing_setup_files[@]} -gt 0 ]; then
     echo -n "do you want to create a backup of current setup? (y/n): "
     read -r inp
     if [[ ! "$inp" =~ ^[Nn]$ ]]; then
-        # create hidden backup folder if not exists
         [ ! -d "$backup_dir_name" ] && mkdir "$backup_dir_name"
         for f in "${existing_setup_files[@]}"; do
             cp ~/"$f" "$backup_dir_name"/
@@ -42,6 +37,7 @@ if [ ${#existing_setup_files[@]} -gt 0 ]; then
     fi
 fi
 
+# copy setup files
 for f in "${setup_files[@]}"; do
     src="$repo_root/config/$f"
     if [ -e "$src" ]; then
@@ -61,21 +57,21 @@ if [ -f "$loader" ]; then
     echo "ensured loader is executable: $loader"
 fi
 
-# update .bashrc to reference loader dynamically
+# ensure loader is referenced in .bashrc
 bashrc_file=~/.bashrc
-
-# define tools include path relative to home
-tools_include_path="\$HOME/$(realpath --relative-to="$HOME" "$repo_root/dev_tools")"
-
-# update tools_include_path
-sed -i '/^tools_include_path=/d' "$bashrc_file"
-
-# update tools_include_path in .bashrc based on current repo path
-printf "\n# dynamically set tools include path based on repo location\n" >> "$bashrc_file"
-printf "tools_include_path=%s\n" "$tools_include_path" >> "$bashrc_file"
-
 loader_line='[ -f "$tools_include_path/load_dev_tools.sh" ] && . "$tools_include_path/load_dev_tools.sh"'
-grep -Fxq "$loader_line" "$bashrc_file" || printf "\n%s\n" "$loader_line" >> "$bashrc_file"
+
+# fix line endings first (avoid CRLF issues)
+sed -i 's/\r$//' "$bashrc_file"
+
+# append loader reference if missing
+if ! grep -Fxq "$loader_line" "$bashrc_file"; then
+    printf "\n# load dev tools (added by update_setup.sh if missing)\n" >> "$bashrc_file"
+    printf "%s\n" "$loader_line" >> "$bashrc_file"
+    echo "added loader reference to ~/.bashrc"
+else
+    echo "loader reference already present in ~/.bashrc"
+fi
 
 # optionally run install_packages_deb.sh for full setup
 install_script="$repo_root/install/install_packages_deb.sh"

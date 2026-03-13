@@ -1,47 +1,63 @@
-=============================================================================
-# utility aliases and functions
-#===============================================================================
+# utility functions
+C_RESET='\033[0m'
+C_RED='\033[31m'
 
-# make new dir and enter it
-mkcd() {
-    if [ "$#" -eq 1 ]; then
-        mkdir "$1" && cd "$1"
+# install .deb files
+inst_deb() {
+    if [[ "$#" -ne 1 ]]; then
+        echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting one"
+        return 1
+    elif [[ "${1##*.}" != "deb" ]]; then
+        echo -e "${C_RED}err:${C_RESET} invalid or missing input file extension - expecting '.deb'"
+        return 1
     fi
+    sudo apt-get install "./${1}"
 }
 
 
-# delete complete directories - utilize '/*' to delete only contents
-rmd () {
-    if [ "$#" -lt 1 ]; then
-        echo "err: invalid number of input arguments - expecting at least one"
+# make new directory and enter it
+mkcd() {
+    if [[ "$#" -ne 1 ]]; then
+        echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting one"
+        return 1
+    fi
+    mkdir -p "$1" && cd "$1"
+}
+
+
+# remove UTF-8 BOM from a file
+remove_bom() {
+    if [[ "$#" -ne 1 ]]; then
+        echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting one"
+        return 1
+    fi
+    local file="$1"
+    if [[ ! -f "$file" ]]; then
+        echo -e "${C_RED}err:${C_RESET} invalid file name"
+        return 1
+    fi
+    sed -i '1s/^\xEF\xBB\xBF//' "$file"
+}
+
+
+# delete complete directories - requires at least one argument
+rmd() {
+    if [[ "$#" -lt 1 ]]; then
+        echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting at least one"
         return 1
     fi
     for arg in "$@"; do
-        sudo rm -R "$arg"
+        sudo rm -rf "$arg"
     done
 }
 
 
-# unzip file into new directory with same name
+# unzip file into new directory with same base name
 uzd() {
-    if [[ $# != 1 ]]; then
-        echo "argument missing, abort"
+    if [[ "$#" -ne 1 ]]; then
+        echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting one"
         return 1
     fi
-    target="${1%.zip}"
+    local target="${1%.zip}"
     unzip "$1" -d "${target##*/}"
 }
-
-
-# install .deb files
-inst_deb () {
-   if [ "$#" -ne 1 ]; then
-       echo "err: invalid number of input arguments - expecting one"
-       return 1
-   elif [ "${1##*.}" != "deb" ]; then
-       echo "err: invalid or missing input file extension - expecting '.deb'"
-       return 1
-   fi
-   sudo apt-get install "./${1}"
-}
-

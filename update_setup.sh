@@ -1,97 +1,112 @@
 #!/usr/bin/env bash
 # update_setup.sh - safely update basic machine setup
 
-setup_files=( '.bashrc' '.vimrc' )  # configuration files to update
-backup_dir_name=".backup"           # hidden backup directory
+# debug option - set true for setup updates
+DEV_DEBUG=true
 
-# determine the absolute path of this repository
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# set the absolute path to the loader
-loader_path="$repo_root/dev_tools/load_dev_tools.sh"
-# target bashrc
+# config
+setup_files=( '.bashrc' '.vimrc' )
+backup_dir_name=".backup"
+
+# debug log helper
+log_debug() {
+    [[ "$DEV_DEBUG" == "true" ]] && echo -e "\e[2m[SETUP-DEBUG] $1\e[0m"
+}
+
+# determine the absolute paths
+repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+loader_file="$repo_dir/dev_tools/load_dev_tools.sh"
 bashrc_file="$HOME/.bashrc"
+install_file="$repo_dir/install/install_packages_deb.sh"
 
-# scan for existing setup files in home directory
+log_debug "repo_dir identified as: $repo_dir"
+
+# scan for existing files in $HOME
 existing_setup_files=()
 for f in "${setup_files[@]}"; do
-    [ -f ~/"$f" ] && existing_setup_files+=("$f")
+    if [ -f "$HOME/$f" ]; then
+        existing_setup_files+=("$f")
+        log_debug "found existing setup file: $f"
+    fi
 done
 
 # allow user to exit or create backup
 if [ ${#existing_setup_files[@]} -gt 0 ]; then
-    echo "by executing this script, the following existing setup files will be replaced:"
+    echo "the following setup files will be replaced:"
     printf '  %s\n' "${existing_setup_files[@]}"
 
-    # confirm replacement
-    echo -n "are you sure you want to continue? (y/n): "
+    echo -n "continue? (y/n): "
     read -r inp
     [[ ! "$inp" =~ ^[Yy]$ ]] && { echo "Exit"; exit 1; }
 
-    # optionally backup
-    echo -n "do you want to create a backup of current setup? (y/n): "
+    echo -n "create backup? (y/n): "
     read -r inp
     if [[ ! "$inp" =~ ^[Nn]$ ]]; then
-        [ ! -d "$backup_dir_name" ] && mkdir "$backup_dir_name"
+        [ ! -d "$backup_dir_name" ] && mkdir -p "$backup_dir_name"
         for f in "${existing_setup_files[@]}"; do
-            cp ~/"$f" "$backup_dir_name"/
-            echo "Saved copy of ~/$f to '$PWD/$backup_dir_name'"
+            cp "$HOME/$f" "$backup_dir_name"/
+            log_debug "backed up $f to $backup_dir_name"
         done
     else
-        echo "proceeding without backup"
+        log_debug "proceeding without backup"
     fi
 fi
 
-# copy setup files
+# deployment of configuration files
 for f in "${setup_files[@]}"; do
-    src="$repo_root/config/$f"
-    if [ -e "$src" ]; then
-        cp "$src" ~/"$f"
-        # remove BOM if present
-        sed -i '1s/^\xEF\xBB\xBF//' ~/"$f"
-        echo "$f copied to home directory"
+    src_file="$repo_dir/config/$f"
+    if [ -e "$src_file" ]; then
+        cp "$src_file" "$HOME/$f"
+        # remove BOM and fix potential CRLF issues
+        sed -i '1s/^\xEF\xBB\xBF//' "$HOME/$f"
+        sed -i 's/\r$//' "$HOME/$f"
+        log_debug "deployed and cleaned $f"
     else
-        echo "setup config error: $f not found in repo/config, skipped"
+        log_debug "source $f not found in config/ - skipped"
     fi
 done
 
 # ensure the loader is executable
-loader="$repo_root/dev_tools/load_dev_tools.sh"
-if [ -f "$loader" ]; then
-    chmod +x "$loader"
-    echo "ensured loader is executable: $loader"
+if [ -f "$loader_file" ]; then
+    chmod +x "$loader_file"
+    log_debug "loader made executable: $loader_file"
 fi
 
-# ensure loader is referenced in .bashrc
-loader_line="[ -f \"$loader_path\" ] && . \"$loader_path\""
-
-# fix line endings first (avoid CRLF issues)
-sed -i 's/\r$//' "$bashrc_file"
-
-# append loader reference if missing
+# check if dev tools loader is already present in bashrc
 if ! grep -q "load_dev_tools.sh" "$bashrc_file"; then
-    echo "loader reference missing, appending to $bashrc_file..."
+    log_debug "adding formatted loader block to $bashrc_file"
     
-    # add loader line to bashrc
-    printf "\n# load dev tools (added by update_setup.sh)\n" >> "$bashrc_file"
-    printf "%s\n" "$loader_line" >> "$bashrc_file"
-    echo "added dev tools loader reference to ~/.bashrc"
+    # add include block for dev tools loader to bashrc
+    # notice the use of $loader_file directly in the Heredoc
+    cat << EOF >> "$bashrc_file"
+
+# load dev tools (added by update_setup.sh)
+if [ -f "$loader_file" ]; then
+    . "$loader_file"
+    [ "\$DEV_DEBUG" = true ] && echo -e "\e[2m[BASHRC] sourced dev_tools successfully\e[0m"
 else
-    echo "dev tools loader reference already present in $bashrc_file - skipping"
+    [ "\$DEV_DEBUG" = true ] && echo -e "\e[31m[BASHRC] err: dev_tools loader not found\e[0m"
+fi
+EOF
+    echo "added formatted loader reference to ~/.bashrc"
+else
+    log_debug "loader reference already present in $bashrc_file"
 fi
 
-# optionally run install_packages_deb.sh for full setup
-install_script="$repo_root/install/install_packages_deb.sh"
-if [ -f "$install_script" ]; then
-    chmod +x "$install_script"
-    echo "ensured install script is executable: $install_script"
-    echo -n "do you want to run full package installation now? (y/n): "
+# run package installation
+if [ -f "$install_file" ]; then
+    chmod +x "$install_file"
+    echo -n "run package installation script? (y/n): "
     read -r inp
     if [[ "$inp" =~ ^[Yy]$ ]]; then
-        bash "$install_script"
+        bash "$install_file"
     else
-        echo "skipped package installation"
+        log_debug "skipping package installation"
     fi
 fi
 
+# final output
 echo ""
-echo -e "\e[1;34mupdate finished - run 'source ~/.bashrc' to reload bash configuration\e[0m"
+echo -e "\e[1;32mSUCCESS: update finished!\e[0m"
+echo -e "\e[1;33mRUN: 'source ~/.bashrc' to apply changes\e[0m"
+echo ""

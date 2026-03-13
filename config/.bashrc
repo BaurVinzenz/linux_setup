@@ -1,14 +1,5 @@
-# set default tools_include_path
-# default path to dev tools (always set first)
-tools_include_path=${tools_include_path:-"$HOME/setup/machine_setup/dev_tools"}
-export tools_include_path
-
 # debug option
-dbg_bashrc_source=${dbg_bashrc_source:-true}
-
-# guards to prevent double loading
-DEV_TOOLS_LOADED=${DEV_TOOLS_LOADED:-false}
-UTILITY_FUNCTIONS_LOADED=${UTILITY_FUNCTIONS_LOADED:-false}
+export DEV_DEBUG=${DEV_DEBUG:-false}
 
 # if not running interactively, don't do anything
 case $- in
@@ -109,21 +100,10 @@ ge() {
 # includes
 #===============================================================================
 
-# load dev tools only once
-if [ -d "$tools_include_path" ]; then
-    if [ -f "$tools_include_path/load_dev_tools.sh" ]; then
-        [[ "$DEV_TOOLS_LOADED" = false ]] && . "$tools_include_path/load_dev_tools.sh"
-        DEV_TOOLS_LOADED=true
-    elif [ "$dbg_bashrc_source" = true ]; then 
-        echo "err: dev tools loader not found at '$tools_include_path/load_dev_tools.sh'"
-    fi
-else
-    [ "$dbg_bashrc_source" = true ] && echo "err: dev tools path '$tools_include_path' does not exist"
-fi
-
 # include private configs / extensions
-if [ -f ~/.private_cfg ]; then
-    . ~/.private_cfg
-elif [ "$dbg_bashrc_source" = true ]; then 
-    echo "err: private config not found"
+if [ -f "$HOME"/.private_cfg ]; then
+    . "$HOME"/.private_cfg
+    [ "$DEV_DEBUG" = true ] && echo -e "\e[2m[BASHRC] sourced .private_cfg successfully\e[0m"
+else
+    [ "$DEV_DEBUG" = true ] && echo -e "\e[31m[BASHRC] err: private config not found\e[0m"
 fi

@@ -60,3 +60,20 @@ uzd() {
     local target="${1%.zip}"
     unzip "$1" -d "${target##*/}"
 }
+
+
+# check for memory leaks
+check_leaks() {
+    local target=${1:-"main"} # search for default 'prog'
+    
+    if [[ ! -f "$target" ]]; then
+        echo -e "\e[31mError: binary '$target' not found - build it first!\e[0m"
+        return 1
+    fi
+
+    echo -e "\e[1;34mrunning valgrind on $target...\e[0m"
+    valgrind --leak-check=full \
+             --show-leak-kinds=all \
+             --track-origins=yes \
+             ./"$target"
+}

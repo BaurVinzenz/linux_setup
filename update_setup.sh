@@ -6,6 +6,10 @@ backup_dir_name=".backup"           # hidden backup directory
 
 # determine the absolute path of this repository
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# set the absolute path to the loader
+loader_path="$repo_root/dev_tools/load_dev_tools.sh"
+# target bashrc
+bashrc_file="$HOME/.bashrc"
 
 # scan for existing setup files in home directory
 existing_setup_files=()
@@ -58,19 +62,21 @@ if [ -f "$loader" ]; then
 fi
 
 # ensure loader is referenced in .bashrc
-bashrc_file=~/.bashrc
-loader_line='[ -f "$tools_include_path/load_dev_tools.sh" ] && . "$tools_include_path/load_dev_tools.sh"'
+loader_line="[ -f \"$loader_path\" ] && . \"$loader_path\""
 
 # fix line endings first (avoid CRLF issues)
 sed -i 's/\r$//' "$bashrc_file"
 
 # append loader reference if missing
-if ! grep -Fxq "$loader_line" "$bashrc_file"; then
-    printf "\n# load dev tools (added by update_setup.sh if missing)\n" >> "$bashrc_file"
+if ! grep -q "load_dev_tools.sh" "$bashrc_file"; then
+    echo "loader reference missing, appending to $bashrc_file..."
+    
+    # add loader line to bashrc
+    printf "\n# load dev tools (added by update_setup.sh)\n" >> "$bashrc_file"
     printf "%s\n" "$loader_line" >> "$bashrc_file"
-    echo "added loader reference to ~/.bashrc"
+    echo "added dev tools loader reference to ~/.bashrc"
 else
-    echo "loader reference already present in ~/.bashrc"
+    echo "dev tools loader reference already present in $bashrc_file - skipping"
 fi
 
 # optionally run install_packages_deb.sh for full setup

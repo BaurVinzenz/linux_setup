@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # load_dev_tools.sh - dynamically load all helper dev tools in this directory
 
-# --- loading guard ---
-[[ -n "$DEV_TOOLS_LOADED" ]] && return
-DEV_TOOLS_LOADED=true
-
 # debug flag default
 dbg_bashrc_source=${dbg_bashrc_source:-false}
+
+# tools
+interactive_tools=(git_bm git_sm makefile_gen.py)
 
 # allow override via environment variable of default path to dev tools 
 # defined in .bashrc (absolute path)
@@ -38,9 +37,22 @@ for tool in "$tools_include_path"/*.sh; do
     [ "$dbg_bashrc_source" = true ] && echo "loaded: $tool"
 done
 
+
 # automatically alias interactive tools
 for t in "${interactive_tools[@]}"; do
     full_path="$tools_include_path/$t"
     [ -f "$full_path" ] && chmod +x "$full_path"  # ensure executable
-    alias "$t"="$full_path"
+
+    # drop .py extension for alias
+    alias_name="${t%.py}"
+
+    # check if tool is python script
+    if [[ "$t" == *.py ]]; then
+        alias "$alias_name"="python3 $full_path"
+    else
+        alias "$alias_name"="$full_path"
+    fi
 done
+
+
+export DEV_TOOLS_FULLY_OPERATIONAL=true

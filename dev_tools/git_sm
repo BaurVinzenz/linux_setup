@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# git_sm git submodule manager
+
+C_RESET='\033[0m'
+C_GREEN='\033[32m'
+C_BLUE='\033[34m'
+C_RED='\033[31m'
+
+
+print_help() {
+cat <<EOF
+NAME
+    git_sm — git submodule manager
+
+SYNOPSIS
+    git_sm [OPTION] [SUBMODULE/TERM]
+
+OPTIONS
+    -l, --list           List initialized submodules
+    -s, --search TERM    Search submodules
+    -I, --init PATH      Initialize submodule
+    -d, --deinit PATH    Deinitialize submodule
+    -h, --help           Show this help message
+EOF
+}
+
+
+get_initialized_submodules() {
+    git submodule status | grep '^ ' | awk '{print $2}'
+}
+
+
+get_uninitialized_submodules() {
+    git submodule status | grep -v '^ ' | awk '{print $2}'
+}
+
+
+list_submodules() {
+    mapfile -t sm < <(get_initialized_submodules)
+
+    if [[ ${#sm[@]} -eq 0 ]]; then
+        echo "no submodules initialized"
+        return
+    fi
+
+    printf "%s\n" "${sm[@]}"
+}
+
+
+init_submodule() {
+    local sm=$1
+
+    if [[ -z "$sm" ]]; then
+        echo -e "${C_RED}error:${C_RESET} missing submodule path"
+        return 1
+    fi
+
+    git submodule update --init "$sm"
+}
+
+
+deinit_submodule() {
+    local sm=$1
+
+    if [[ -z "$sm" ]]; then
+        echo -e "${C_RED}error:${C_RESET} missing submodule path"
+        return 1
+    fi
+
+    git submodule deinit -f "$sm"
+}
+
+
+search_submodules() {
+    local term=$1
+
+    mapfile -t sm < <(git submodule status | grep -i "$term" | awk '{print $2}')
+
+    if [[ ${#sm[@]} -eq 0 ]]; then
+        echo -e "${C_RED}error:${C_RESET} no submodules matching '$term'"
+        return
+    fi
+
+    printf "%s\n" "${sm[@]}"
+}
+
+
+main() {
+    git rev-parse --is-inside-work-tree &>/dev/null || {
+        echo -e "${C_RED}error:${C_RESET} not inside a git repository"
+        exit 1
+    }
+
+    if [[ $# -eq 0 ]]; then
+        echo -e "${C_RED}error:${C_RESET} missing argument"
+        print_help
+        exit 1
+    fi
+
+    case "$1" in
+        -l|--list)
+            list_submodules
+            ;;
+        -s|--search)
+            shift
+            [[ -z $1 ]] && { echo -e "${C_RED}error:${C_RESET} missing search term"; exit 1; }
+            search_submodules "$1"
+            ;;
+        -I|--init)
+            shift
+            init_submodule "$1"
+            ;;
+        -d|--deinit)
+            shift
+            deinit_submodule "$1"
+            ;;
+        -h|--help)
+            print_help
+            ;;
+        *)
+            echo -e "${C_RED}error:${C_RESET} unknown argument: $1"
+            print_help
+            exit 1
+            ;;
+    esac
+}
+
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi

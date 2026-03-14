@@ -77,17 +77,24 @@ fi
 
 # --- aliases ------------------------------------------------------------------
 
-alias ls='ls --color=auto'          # list with color coding
-alias la='ls -A'                    # list all
-alias ld='ls -d */ -1'              # list directories - one per line
-alias lf='ls -p | grep -v /'        # list files - one per line
-alias lh='ls -d .!(|.) -1'          # list hidden files - one per line
-alias ll='ls -AlFh'                 # list (almost) all in long format with indicator and human readable
+# ls (list)
+alias ls='ls --color=auto'    # enable color coding
+alias la='ls -A'              # all
+alias ld='ls -d */ -1'        # directories - one per line
+alias lf='ls -p | grep -v /'  # files - one per line
+alias lh='ls -d .!(|.) -1'    # hidden files - one per line
+alias ll='ls -AlFh'           # (almost) all in long format with indicator and human readable
 
-alias grep='grep --color=auto'      # global regular expression print with color coding
-alias gi='grep -i'                  # grep ignore case
+# grep (global regular expression print)
+alias grep='grep --color=auto'  # enable color coding
+alias gi='grep -i'              # ignore case
 
-alias fm='nnn -eH'
+# nnn (file manager)
+alias fm='nnn -eH'  # open file manager 'nnn' and also show hidden files
+
+# tree (visualize underlying dir and file structure)
+alias t='tree -I ".git" -C -L 2'      # quick overview (2 levels)
+alias ta='tree -a -I ".git" -C -L 2'  # deep dive (3 levels) including hidden files
 
 # open geany in background and suppress terminal error messages (GTK warnings)
 ge() {

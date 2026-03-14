@@ -8,6 +8,7 @@ packages=(
     make
     nnn
     python3
+    tree
     vim
 )
 

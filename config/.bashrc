@@ -95,7 +95,7 @@ alias ll='ls -AlF'                  # list (almost) all in long format with indi
 alias grep='grep --color=always'    # global regular expression print with color coding
 alias gi='grep -i'                  # grep ignore case
 
-alias fm='nnn -e'
+alias fm='nnn -eH'
 
 # safe geany function to handle hidden files and background
 ge() {

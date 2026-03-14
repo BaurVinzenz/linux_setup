@@ -45,7 +45,7 @@ source ~/.bashrc
 ```
 
 ### 3. Debugging Feature
-For setup update, debug log is enabled by default. If you want to verify which tools and functions are being loaded during shell startup, you can trigger the debug trace by setting `DEV_DEBUG` explicitly:
+If you want to verify which tools and functions are being loaded during shell startup, you can trigger the debug trace by setting `DEV_DEBUG` explicitly:
 ```bash
 DEV_DEBUG=true source ~/.bashrc
 ```

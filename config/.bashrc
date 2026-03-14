@@ -17,6 +17,10 @@ shopt -s histappend    # append to the history file, don't overwrite it
 shopt -s extglob       # enable extended globbing (needed for lh alias)
 set -o vi              # allow vim commands on command line
 
+# Preferred editor for local and remote sessions
+export EDITOR='vim'
+export VISUAL='vim'
+
 
 #===============================================================================
 # history settings
@@ -90,6 +94,8 @@ alias ll='ls -AlF'                  # list (almost) all in long format with indi
 
 alias grep='grep --color=always'    # global regular expression print with color coding
 alias gi='grep -i'                  # grep ignore case
+
+alias fm='nnn -e'
 
 # safe geany function to handle hidden files and background
 ge() {

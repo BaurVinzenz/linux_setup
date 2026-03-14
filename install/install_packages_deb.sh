@@ -6,6 +6,7 @@ packages=(
     geany
     git
     make
+    nnn
     python3
     vim
 )

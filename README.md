@@ -7,7 +7,7 @@ It automates the transition from a fresh OS installation to a fully configured d
 
 ## Key Features
 
-* **Complete System Onboarding:** Streamlines the entire process from installing essential packages (gcc, make, nnn, etc.) to deploying a ready-to-use shell environment.
+* **Complete System Bootstrap:** Streamlines the entire process from installing essential packages (gcc, make, nnn, etc.) to deploying a ready-to-use shell environment.
 * **Smart Configuration Deployment:** A safe, non-destructive update process that handles core configs like .bashrc, .vimrc, and .gitconfig. It automatically creates backups if desired and prevents duplicate entries.
 * **Hybrid Tool Loader:** A dynamic system for the dev_tools/ directory that eliminates manual alias management:
     * Shell Logic: .sh files are automatically sourced.

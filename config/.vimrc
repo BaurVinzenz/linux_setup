@@ -36,8 +36,6 @@ hi Number     ctermfg=9
 hi Todo       ctermfg=0 ctermbg=1
 
 
-" --- indentation --------------------------------------------------------------
-
 " default indentation for unknown file types
 set tabstop=4
 set shiftwidth=4
@@ -48,13 +46,12 @@ filetype on
 augroup file_indentation
     autocmd!
     " c/c++
-    autocmd Filetype cpp,hpp    setlocal ts=4 sw=4 expandtab
-    autocmd Filetype c,h        setlocal ts=8 sw=8 expandtab
-    " python / web / shell
-    autocmd Filetype py,md      setlocal ts=4 sw=4 expandtab
-    autocmd Filetype sh,bashrc  setlocal ts=2 sw=2 expandtab
+    autocmd Filetype cpp,hpp          setlocal ts=4 sw=4 expandtab
+    autocmd Filetype c,h              setlocal ts=8 sw=8 expandtab
+    " python / markdown / shell
+    autocmd Filetype py,md,sh,bash    setlocal ts=4 sw=4 expandtab
     " makefiles (must use tabs)
-    autocmd Filetype make       setlocal ts=8 sw=8 noexpandtab list listchars=tab:>-
+    autocmd Filetype make             setlocal ts=8 sw=8 noexpandtab list listchars=tab:>-
 augroup END
 
 

@@ -1,4 +1,4 @@
-﻿# machine_setup
+﻿# linux_setup
 
 This repository contains a modular, robust, and lightweight standard setup for Linux machines (optimized for **Debian/Ubuntu**). It automates the deployment of configuration files and provides a dynamic loader for development tools.
 

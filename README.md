@@ -1,15 +1,19 @@
 ﻿# linux_setup
 
-This repository contains a modular, robust, and lightweight standard setup for Linux machines (optimized for **Debian/Ubuntu**). It automates the deployment of configuration files and provides a dynamic loader for development tools.
+This repository provides a **streamlined development environment for low-level engineering on Debian-based systems**.
+It automates the transition from a fresh OS installation to a fully configured development workspace by handling package management, core configuration deployment, and dynamic tool loading - integrating everything from simple utility functions to complex development helpers.
 
 ---
 
 ## Key Features
 
-* **Modular Loader:** Automatically sources all `.sh` scripts and aliases `.py` tools from the `dev_tools/` directory.
-* **Idempotent Setup:** Safe to run multiple times - it detects existing configurations and avoids duplicate entries.
-* **Debug Mode:** Integrated `DEV_DEBUG` option for transparent troubleshooting of the shell startup process.
-* **Safety First:** Automatic backup of existing configs and integrated BOM/CRLF cleaning for cross-platform compatibility.
+* **Complete System Onboarding:** Streamlines the entire process from installing essential packages (gcc, make, nnn, etc.) to deploying a ready-to-use shell environment.
+* **Smart Configuration Deployment:** A safe, non-destructive update process that handles core configs like .bashrc, .vimrc, and .gitconfig. It automatically creates backups if desired and prevents duplicate entries.
+* **Hybrid Tool Loader:** A dynamic system for the dev_tools/ directory that eliminates manual alias management:
+    * Shell Logic: .sh files are automatically sourced.
+    * Python Automation: .py tools are automatically aliased (e.g., makefile_gen.py becomes makefile_gen).
+* **Integrated Dev-Stack:** Comes with pre-configured high-level tools, including a Git Branch Manager (git_bm) and an automated Makefile Generator.
+* **Robust Portability:** Features integrated file sanitization (BOM/CRLF removal) and a transparent Debug Mode (DEV_DEBUG=true) to troubleshoot the update and shell startup process.
 
 ---
 
@@ -17,10 +21,10 @@ This repository contains a modular, robust, and lightweight standard setup for L
 
 | dir | description |
 | :--- | :--- |
-| `config/` | Core configuration files (e.g., `.bashrc`, `.vimrc`). |
-| `dev_tools/` | Development helpers: utility functions, git tools, and general dev tools (e.g., makefile generator). |
-| `install/` | Automated package installation scripts for fresh Debian-based systems. |
-| `update_setup.sh` | Main script: handles deployment, file sanitization, distribution, and `.bashrc` patching. |
+| `config/` | Core configuration templates (e.g., .bashrc, .vimrc, .gitconfig). |
+| `dev_tools/` | Development tools: simple utility functions, git tools, and general dev tools (e.g., makefile generator for simple C/C++ examples). |
+| `install/` | System-level preparation and package installation scripts. |
+| `update_setup.sh` | Main script: handles deployment, file sanitization and `.bashrc` patching. |
 
 ---
 
@@ -29,7 +33,7 @@ This repository contains a modular, robust, and lightweight standard setup for L
 ### 1. Deployment
 ```bash
 git clone <repo_url>
-cd machine_setup
+cd linux_setup
 chmod +x update_setup.sh
 ./update_setup.sh
 ```
@@ -41,23 +45,10 @@ source ~/.bashrc
 ```
 
 ### 3. Debugging Feature
-The `DEV_DEBUG` option offers full transparency. It is enabled by default during update_setup.sh and disabled by default for regular shell sessions. To force a debug-trace during sourcing, run:
+For setup update, debug log is enabled by default. If you want to verify which tools and functions are being loaded during shell startup, you can trigger the debug trace by setting `DEV_DEBUG` explicitly:
 ```bash
 DEV_DEBUG=true source ~/.bashrc
 ```
-
----
-
-## Maintenance & Extension
-
-### Adding New Tools
-Simply drop any `.sh` or `.py` file into the `dev_tools/` directory:
-* **Shell scripts (`*.sh`):** Automatically sourced (ideal for functions like `mkcd`).
-* **Python scripts (`*.py`): ** Automatically aliased (e.g., `makefile_gen.py` becomes available as `makefile_gen`).
-* **Interactive tools: ** Specifically handled tools (like `git_bm`) are also aliased automatically.
-
-### Utility Functions
-The setup includes `utility_functions.sh` by default. It is the perfect place for your daily helper functions and custom shell logic.
 
 ---
 

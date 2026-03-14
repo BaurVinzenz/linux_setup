@@ -5,7 +5,7 @@
 DEV_DEBUG=true
 
 # config
-setup_files=( '.bashrc' '.vimrc' )
+setup_files=( '.bashrc' '.gitconfig' '.vimrc' )
 backup_dir_name=".backup"
 
 # debug log helper

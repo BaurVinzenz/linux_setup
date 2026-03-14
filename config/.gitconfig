@@ -1,0 +1,36 @@
+[include]
+    path = ~/.gitconfig_private
+
+[core]
+    autocrlf = input
+    editor = vim
+    longpaths = true
+    whitespace = cr-at-eol
+
+[push]
+    autoSetupRemote = true
+
+[alias]
+    b = branch
+    c = commit
+    co = checkout
+    cp = cherry-pick
+    d = diff
+    dt = difftool
+    l = log --name-status
+    p = push
+    s = status
+    sc = submodule foreach --recursive git clean -dfx
+    sd = submodule deinit -f
+    sr = submodule foreach --recursive git reset --hard
+    ss = submodule status
+    su = submodule update --init
+    sua = submodule update --init --recursive
+    t = describe --tags
+    h = rev-parse HEAD
+
+[filter "lfs"]
+    required = true
+    clean = git-lfs clean -- %f
+    smudge = git-lfs smudge -- %f
+    process = git-lfs filter-process 

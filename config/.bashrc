@@ -100,10 +100,10 @@ ge() {
 # includes
 #===============================================================================
 
-# include private configs / extensions
-if [ -f "$HOME"/.private_cfg ]; then
-    . "$HOME"/.private_cfg
-    [ "$DEV_DEBUG" = true ] && echo -e "\e[2m[BASHRC] sourced .private_cfg successfully\e[0m"
+# include private bashrc
+if [ -f "$HOME"/.bashrc_private ]; then
+    . "$HOME"/.bashrc_private
+    [ "$DEV_DEBUG" = true ] && echo -e "\e[2m[BASHRC] sourced .bashrc_private successfully\e[0m"
 else
-    [ "$DEV_DEBUG" = true ] && echo -e "\e[31m[BASHRC] err: private config not found\e[0m"
+    [ "$DEV_DEBUG" = true ] && echo -e "\e[31m[BASHRC] err: .bashrc_private config not found\e[0m"
 fi

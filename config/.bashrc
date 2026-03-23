@@ -89,8 +89,22 @@ alias ll='ls -AlFh'           # (almost) all in long format with indicator and h
 alias grep='grep --color=auto'  # enable color coding
 alias gi='grep -i'              # ignore case
 
-# nnn (file manager)
-alias fm='nnn -eH'  # open file manager 'nnn' and also show hidden files
+# nnn (file manager) - change dir on exit to current dir
+# note: use Ctrl+G to exit and stay in the directory
+fm() {
+        # use a temporary file to store the exit path
+        export NNN_TMPFILE="/tmp/nnn_lastd"
+
+        # -e: open files in default text editor (vim)
+        # -H: show hidden files
+        command nnn -eH "$@"
+
+        # if the temporary file exists, source it to execute the 'cd' command
+        if [ -f "$NNN_TMPFILE" ]; then
+                . "$NNN_TMPFILE"
+                rm -f "$NNN_TMPFILE"
+        fi
+}
 
 # tree (visualize underlying dir and file structure)
 alias t='tree -I ".git" -C -L 2'      # quick overview (2 levels)

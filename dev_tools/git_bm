@@ -7,7 +7,7 @@ C_RESET='\033[0m'
 C_GREEN='\033[32m'
 C_BLUE='\033[34m'
 C_RED='\033[31m'
-
+C_GREY='\033[90m'
 
 print_help() {
     cat <<EOF
@@ -25,20 +25,17 @@ OPTIONS
 EOF
 }
 
-
 current_branch() {
     git branch --show-current
 }
 
-
 list_branches() {
     mapfile -t branches < <(git branch --format="%(refname:short)")
 
-    # reorder to list main first if it exists
     local idx
     for idx in "${!branches[@]}"; do
         if [[ "${branches[idx]}" == "$MAIN_BRANCH" ]]; then
-            unset branches[idx]
+            unset 'branches[idx]'
             branches=("$MAIN_BRANCH" "${branches[@]}")
             break
         fi
@@ -47,37 +44,42 @@ list_branches() {
     printf "%s\n" "${branches[@]}"
 }
 
-
 branch_exists() {
     local br=$1
     git show-ref --verify --quiet "refs/heads/$br"
 }
 
-
 delete_branch() {
     local br=$1
     local cb=$(current_branch)
 
-    # protect main
     if [[ "$br" == "$MAIN_BRANCH" ]]; then
         echo -e "${C_RED}error:${C_RESET} cannot delete '$MAIN_BRANCH'"
         return 1
     fi
 
-    # protect current branch
     if [[ "$br" == "$cb" ]]; then
         echo -e "${C_RED}error:${C_RESET} cannot delete current branch"
         return 1
     fi
 
-    # support force deletion if necessary
+    echo -ne "Are you sure you want to delete branch '${C_BLUE}$br${C_RESET}'? (y/N): "
+    read -r resp
+    if [[ ! "$resp" =~ ^[Yy]$ ]]; then
+        echo "Deletion cancelled."
+        return 0
+    fi
+
+    echo -e "${C_GREY}$ git branch -d $br${C_RESET}"
     git branch -d "$br" 2>/dev/null || {
-        echo -n "Branch '$br' not fully merged. Force delete? (y/n): "
-        read -r resp
-        [[ "$resp" =~ ^[Yy]$ ]] && git branch -D "$br"
+        echo -n "Branch '$br' not fully merged. Force delete? (y/N): "
+        read -r force_resp
+        if [[ "$force_resp" =~ ^[Yy]$ ]]; then
+            echo -e "${C_GREY}$ git branch -D $br${C_RESET}"
+            git branch -D "$br"
+        fi
     }
 }
-
 
 checkout_branch() {
     local br=$1
@@ -87,9 +89,25 @@ checkout_branch() {
         return 1
     fi
 
+    echo -e "${C_GREY}$ git checkout $br${C_RESET}"
     git checkout "$br"
 }
 
+cleanup() {
+    tput cnorm
+    tput rmcup
+}
+
+run_external_cmd() {
+    cleanup
+    echo -e "${C_GREY}$ $*${C_RESET}\n"
+    "$@"
+    echo -ne "\n${C_GREY}Press any key to return...${C_RESET}"
+    read -rsn1
+    echo ""
+    tput smcup
+    tput civis
+}
 
 interactive_menu() {
     local menu_branches=("$@")
@@ -98,74 +116,95 @@ interactive_menu() {
         mapfile -t menu_branches < <(list_branches)
     fi
 
-    # loop to allow multiple operations
+    local current=0
+    local total=${#menu_branches[@]}
+    local key
+
+    tput smcup
+    tput civis
+
+    trap cleanup EXIT
+    trap "exit" INT TERM
+
     while : ; do
+        tput cup 0 0
         local cb=$(current_branch)
 
-        echo -e "current branch: ${C_GREEN}$cb${C_RESET}"
-        echo "branches:"
+        echo -ne "current branch: ${C_GREEN}$cb${C_RESET}"
+        tput el
+        echo -e "\nbranches:"
 
         for i in "${!menu_branches[@]}"; do
             local br="${menu_branches[i]}"
+            tput el
 
+            local branch_color=""
             if [[ "$br" == "$cb" ]]; then
-                printf "[%02d] * ${C_GREEN}%s${C_RESET}\n" "$i" "$br"
+                branch_color="${C_GREEN}"
             elif [[ "$br" == "$MAIN_BRANCH" ]]; then
-                printf "[%02d]   ${C_BLUE}%s${C_RESET}\n" "$i" "$br"
+                branch_color="${C_BLUE}"
             else
-                printf "[%02d]   %s\n" "$i" "$br"
+                branch_color="\033[37m"
+            fi
+
+            if [ $i -eq $current ]; then
+                printf " \e[7m${branch_color}%s\e[0m\n" "$br"
+            else
+                printf " ${branch_color}%s${C_RESET}\n" "$br"
             fi
         done
 
-        echo "options: [c] checkout / [d] delete / [e] exit"
-        echo -n "enter option followed by branch index: "
+        tput el
+        echo "--------------------------------------------------------"
+        echo -n " [j/k] Nav | [l/Enter] Checkout | [d] Del | [f] Diff | [m] Merge | [q] Quit"
+        tput el
 
-        read -r inp
-
-        # quick checkout if user enters only a number
-        if [[ "$inp" =~ ^[0-9]+$ ]]; then
-            idx=$((inp))
-
-            if [[ $idx -lt ${#menu_branches[@]} ]]; then
-                checkout_branch "${menu_branches[idx]}"
-            else
-                echo -e "${C_RED}error:${C_RESET} invalid input - index out of bounds"
-            fi
-            echo ""
-
-            mapfile -t menu_branches < <(list_branches)
-            continue
+        IFS= read -rsn1 key
+        if [[ "$key" == $'\x1b' ]]; then
+            read -rsn2 -t 0.01 key
         fi
 
-        local opt=${inp:0:1}
-        if [[ "$opt" == "e" ]]; then
-            return
-        fi
+        case "$key" in
+            j|"[B")
+                ((current++))
+                ;;
+            k|"[A")
+                ((current--))
+                ;;
+            l|"")
+                cleanup
+                checkout_branch "${menu_branches[current]}"
+                exit 0
+                ;;
+            f)
+                run_external_cmd git diff "$cb".."${menu_branches[current]}"
+                ;;
+            m)
+                run_external_cmd git merge "${menu_branches[current]}"
+                ;;
+            d)
+                cleanup
+                delete_branch "${menu_branches[current]}"
+                mapfile -t menu_branches < <(list_branches)
+                total=${#menu_branches[@]}
 
-        local idx=${inp:1}
-        if ! [[ "$idx" =~ ^[0-9]+$ ]]; then
-            echo -e "${C_RED}error:${C_RESET} invalid input - '$idx' is not a number"
-            continue
-        fi
+                [[ $current -ge $total ]] && current=$((total - 1))
 
-        idx=$((idx))  # convert index to integer for array indexing
-        if [[ $idx -ge ${#menu_branches[@]} ]]; then
-            echo -e "${C_RED}error:${C_RESET} invalid input - index out of bounds"
-            continue
-        fi
-
-        case "$opt" in
-            c) checkout_branch "${menu_branches[idx]}" ;;
-            d) delete_branch "${menu_branches[idx]}" ;;
-            *) echo -e "${C_RED}error:${C_RESET} invalid option" ;;
+                echo -ne "\n${C_GREY}Press any key to return...${C_RESET}"
+                read -rsn1
+                echo ""
+                tput smcup
+                tput civis
+                ;;
+            q|h|$'\a')
+                exit 0
+                ;;
         esac
 
-        echo ""
-
-        mapfile -t menu_branches < <(list_branches)
+        [[ $current -lt 0 ]] && current=0
+        [[ $current -ge $total ]] && current=$((total - 1))
     done
 }
-
 
 search_branches() {
     local term=$1
@@ -180,7 +219,6 @@ search_branches() {
     interactive_menu "${matches[@]}"
 }
 
-
 main() {
     git rev-parse --is-inside-work-tree &>/dev/null || {
         echo -e "${C_RED}error:${C_RESET} not inside a git repository"
@@ -192,35 +230,47 @@ main() {
         exit 0
     fi
 
-    case "$1" in
-        -i|--interactive)
-            interactive_menu
-            exit 0
-            ;;
-        -l|--list)
-            list_branches
-            exit 0
-            ;;
-        -s|--search)
-            shift
-            [[ -z $1 ]] && { echo -e "${C_RED}error:${C_RESET} missing search term"; exit 1; }
-            search_branches "$1"
-            exit 0
-            ;;
-        -h|--help)
-            print_help
-            exit 0
-            ;;
-        *)
-            echo -e "${C_RED}error:${C_RESET} unknown argument: $1"
-            print_help
-            exit 1
-            ;;
-    esac
+case "$key" in
+            j|"[B")
+                ((current++))
+                ;;
+            k|"[A")
+                ((current--))
+                ;;
+            l|"")
+                cleanup
+                checkout_branch "${menu_branches[current]}"
+                exit 0
+                ;;
+            f)
+                cleanup
+                echo -e "${C_GREY}$ git diff $cb..${menu_branches[current]}${C_RESET}"
+                git diff "$cb".."${menu_branches[current]}"
+                exit 0
+                ;;
+            m)
+                run_external_cmd git merge "${menu_branches[current]}"
+                ;;
+            d)
+                cleanup
+                delete_branch "${menu_branches[current]}"
+                mapfile -t menu_branches < <(list_branches)
+                total=${#menu_branches[@]}
+
+                [[ $current -ge $total ]] && current=$((total - 1))
+
+                echo -ne "\n${C_GREY}Press any key to return...${C_RESET}"
+                read -rsn1
+                echo ""
+                tput smcup
+                tput civis
+                ;;
+            q|h|$'\a')
+                exit 0
+                ;;
+        esac
 }
 
-
-# only run main if executed directly
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     main "$@"
 fi

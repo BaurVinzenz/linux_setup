@@ -73,6 +73,16 @@ if &term =~ "xterm"
 endif
 
 
+" --- file encoding ------------------------------------------------------------
+
+" vim keeps a byte order mark (bom) of an opened file and writes it back, so
+" remove it on every save, files stay plain utf-8 without bom
+augroup no_bom
+    autocmd!
+    autocmd BufWritePre * setlocal nobomb
+augroup END
+
+
 " --- filetype associations ----------------------------------------------------
 
 " special handling for c++ template implementation (tpp) files

@@ -2,7 +2,7 @@
 # load_dev_tools.sh - dynamically load all helper dev tools in this directory
 
 # config
-interactive_tools=(git_bm git_sm makefile_gen.py)
+interactive_tools=(git_bm git_sm)
 
 # debug log helper (shadowing update_setup.sh style)
 log_debug() {

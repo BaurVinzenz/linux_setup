@@ -1,4 +1,4 @@
-﻿# linux_setup
+# linux_setup
 
 This repository provides a **streamlined development environment for low-level engineering on Debian-based systems**.
 It automates the transition from a fresh OS installation to a fully configured development workspace by handling package management, core configuration deployment, and dynamic tool loading - integrating everything from simple utility functions to complex development helpers.

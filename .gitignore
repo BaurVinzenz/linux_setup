@@ -1,3 +1,21 @@
-backup/
-\\
+# ignore everything by default, so local notes (TODO) and backups of the
+# files in ~ (they may contain private data) cannot be committed by accident
+*
+# but descend into directories, otherwise nothing inside can be whitelisted
+!*/
+
+# the update script puts backups of the files in ~ here, never track them
 .backup/
+
+# shell scripts, python tools and the extension-less tools in dev_tools
+!*.sh
+!dev_tools/*.py
+!dev_tools/git_*
+
+# configuration templates (dotfiles)
+!config/.*
+
+# documentation and license
+!README.md
+!LICENSE
+!.gitignore

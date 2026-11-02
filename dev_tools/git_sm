@@ -1,131 +1,424 @@
 #!/usr/bin/env bash
-# git_sm git submodule manager
+# git_sm - git submodule manager: initialize, deinitialize and update
+# submodules by menu
 
-C_RESET='\033[0m'
-C_GREEN='\033[32m'
-C_BLUE='\033[34m'
-C_RED='\033[31m'
+# colors, set by setup_colors
+c_reset=""
+c_red=""
+c_green=""
+c_grey=""
+
+mode="menu"  # menu, i (init), d (deinit) or u (update)
+term=""      # search term, set by parse_args
+sel_idx=()   # indexes chosen in the menu, set by parse_selection
 
 
 print_help() {
-cat <<EOF
+    cat <<EOF
 NAME
-    git_sm — git submodule manager
+    git_sm - git submodule manager
 
 SYNOPSIS
-    git_sm [OPTION] [SUBMODULE/TERM]
+    git_sm [OPTION [KEY]]
+
+DESCRIPTION
+    Initializes, deinitializes and updates submodules without typing their
+    paths. KEY matches a part of a submodule path, ignoring case.
+
+    Without an option an interactive menu lists all submodules. A green
+    entry is initialized, a grey one is not. The marker shows the state:
+        *   initialized
+        +   initialized, but checked out at another commit than recorded
+        U   merge conflict
 
 OPTIONS
-    -l, --list           List initialized submodules
-    -s, --search TERM    Search submodules
-    -I, --init PATH      Initialize submodule
-    -d, --deinit PATH    Deinitialize submodule
-    -h, --help           Show this help message
+    -s, --search [KEY]    menu with the submodules containing KEY
+    -i, --init [KEY]      initialize the submodules containing KEY
+    -d, --deinit [KEY]    deinitialize the submodules containing KEY
+    -u, --update [KEY]    update the initialized submodules containing KEY
+                          to the commit recorded in the repository
+    -h, --help            show this help message
+
+MENU
+    An action followed by indexes, several indexes are separated by spaces
+    or commas, 'a-b' selects a range:
+        3  or  i3      initialize submodule 3
+        d3 5-7         deinitialize submodules 3, 5, 6 and 7
+        u3             update to the recorded commit
+        e              exit
+    A submodule the action does not fit (e.g. initializing an initialized
+    one) is skipped.
+
+    The options -i, -d and -u act on all submodules containing KEY after
+    one confirmation (the default is yes, except for -d). A deinitialization
+    that git refuses (e.g. local changes) is only forced after asking.
+
+EXIT STATUS
+    0    success
+    1    nothing matched, the action was declined or failed
 EOF
 }
 
 
-get_initialized_submodules() {
-    git submodule status | grep '^ ' | awk '{print $2}'
+err() {
+    printf '%serror:%s %s\n' "$c_red" "$c_reset" "$*" >&2
 }
 
 
-get_uninitialized_submodules() {
-    git submodule status | grep -v '^ ' | awk '{print $2}'
+usage_error() {
+    err "$*"
+    echo "try 'git_sm -h' for more information" >&2
+    exit 1
 }
 
 
-list_submodules() {
-    mapfile -t sm < <(get_initialized_submodules)
-
-    if [[ ${#sm[@]} -eq 0 ]]; then
-        echo "no submodules initialized"
-        return
+setup_colors() {
+    if [[ -t 1 ]]; then
+        c_reset=$'\033[0m'
+        c_red=$'\033[31m'
+        c_green=$'\033[32m'
+        c_grey=$'\033[90m'
     fi
-
-    printf "%s\n" "${sm[@]}"
 }
 
 
-init_submodule() {
-    local sm=$1
-
-    if [[ -z "$sm" ]]; then
-        echo -e "${C_RED}error:${C_RESET} missing submodule path"
-        return 1
-    fi
-
-    git submodule update --init "$sm"
-}
-
-
-deinit_submodule() {
-    local sm=$1
-
-    if [[ -z "$sm" ]]; then
-        echo -e "${C_RED}error:${C_RESET} missing submodule path"
-        return 1
-    fi
-
-    git submodule deinit -f "$sm"
-}
-
-
-search_submodules() {
-    local term=$1
-
-    mapfile -t sm < <(git submodule status | grep -i "$term" | awk '{print $2}')
-
-    if [[ ${#sm[@]} -eq 0 ]]; then
-        echo -e "${C_RED}error:${C_RESET} no submodules matching '$term'"
-        return
-    fi
-
-    printf "%s\n" "${sm[@]}"
-}
-
-
-main() {
-    git rev-parse --is-inside-work-tree &>/dev/null || {
-        echo -e "${C_RED}error:${C_RESET} not inside a git repository"
-        exit 1
-    }
-
-    if [[ $# -eq 0 ]]; then
-        echo -e "${C_RED}error:${C_RESET} missing argument"
-        print_help
-        exit 1
-    fi
-
-    case "$1" in
-        -l|--list)
-            list_submodules
-            ;;
-        -s|--search)
-            shift
-            [[ -z $1 ]] && { echo -e "${C_RED}error:${C_RESET} missing search term"; exit 1; }
-            search_submodules "$1"
-            ;;
-        -I|--init)
-            shift
-            init_submodule "$1"
-            ;;
-        -d|--deinit)
-            shift
-            deinit_submodule "$1"
-            ;;
+parse_args() {
+    case "${1:-}" in
+        "") ;;
         -h|--help)
             print_help
+            exit 0
             ;;
-        *)
-            echo -e "${C_RED}error:${C_RESET} unknown argument: $1"
-            print_help
-            exit 1
-            ;;
+        -s|--search) shift ;;
+        -i|--init)   mode="i"; shift ;;
+        -d|--deinit) mode="d"; shift ;;
+        -u|--update) mode="u"; shift ;;
+        *) usage_error "unknown argument '$1' (search with -s KEY)" ;;
+    esac
+
+    [[ $# -le 1 ]] || usage_error "too many arguments"
+    term=${1:-}
+}
+
+
+# print the submodules whose path contains the term as <state><path>, the
+# state is the first character of 'git submodule status': ' ' initialized,
+# '-' not initialized, '+' other commit than recorded, 'U' merge conflict
+# filter: a = all, i = initialized, n = not initialized
+list_submodules() {
+    local term=${1,,}
+    local filter=$2
+    local line
+    local state
+    local path
+
+    while IFS= read -r line; do
+        state=${line:0:1}
+        # drop the state and the commit, then the '(describe)' suffix, it
+        # is only there for initialized submodules
+        path=${line:1}
+        path=${path#* }
+        if [[ "$path" == *")" ]]; then
+            path=${path% (*}
+        fi
+
+        case "$filter" in
+            i) [[ "$state" != "-" ]] || continue ;;
+            n) [[ "$state" == "-" ]] || continue ;;
+        esac
+
+        if [[ -z "$term" || "${path,,}" == *"$term"* ]]; then
+            printf '%s%s\n' "$state" "$path"
+        fi
+    done < <(git submodule status)
+}
+
+
+# kind: empty or the kind of submodules that were searched for
+no_match() {
+    local kind=$1
+
+    if [[ -n "$term" ]]; then
+        err "no ${kind}submodules matching '$term' found"
+    else
+        err "no ${kind}submodules found"
+    fi
+}
+
+
+# print the given submodules (<state><path>) with their index
+print_submodules() {
+    local line
+    local state
+    local marker
+    local color
+    local i=0
+
+    for line in "$@"; do
+        state=${line:0:1}
+        case "$state" in
+            "-") marker=" "; color=$c_grey ;;
+            " ") marker="*"; color=$c_green ;;
+            *)   marker=$state; color=$c_green ;;
+        esac
+        printf '[%02d] %s %s%s%s\n' "$i" "$marker" "$color" "${line:1}" \
+            "${color:+$c_reset}"
+        i=$((i + 1))
+    done
+}
+
+
+show_cmd() {
+    # %q quotes the arguments, so paths with spaces stay unambiguous
+    printf '%s$%s%s\n' "$c_grey" "$(printf ' %q' "$@")" "$c_reset"
+}
+
+
+# print and run a command
+run_cmd() {
+    show_cmd "$@"
+    "$@"
+}
+
+
+# ask a yes/no question, enter selects the default (y or n), the end of the
+# input is a no
+confirm() {
+    local question=$1
+    local default=$2
+    local resp
+
+    if [[ "$default" == "y" ]]; then
+        printf '%s [Y/n]: ' "$question"
+    else
+        printf '%s [y/N]: ' "$question"
+    fi
+
+    if ! read -r resp; then
+        echo ""
+        return 1
+    fi
+
+    case "$resp" in
+        [Yy]) return 0 ;;
+        [Nn]) return 1 ;;
+        "")   [[ "$default" == "y" ]] ;;
+        *)    return 1 ;;
     esac
 }
 
 
+# deinitialize one by one, a refused one is forced after asking
+deinit_submodules() {
+    local path
+    local ret=0
+
+    for path in "$@"; do
+        if run_cmd git submodule deinit -- "$path"; then
+            continue
+        fi
+
+        # git printed the reason (e.g. local changes)
+        if confirm "force deinit '$path'?" "n"; then
+            run_cmd git submodule deinit -f -- "$path" || ret=1
+        else
+            ret=1
+        fi
+    done
+
+    return $ret
+}
+
+
+# act on the given submodules (<state><path>): i = initialize, d =
+# deinitialize, u = update. the ones the action does not fit are skipped
+apply_action() {
+    local action=$1
+    local line
+    local state
+    local path
+    local -a paths=()
+    shift
+
+    for line in "$@"; do
+        state=${line:0:1}
+        path=${line:1}
+        if [[ "$action" == "i" && "$state" != "-" ]]; then
+            printf "%sskipping '%s' (already initialized)%s\n" "$c_grey" \
+                "$path" "$c_reset"
+        elif [[ "$action" != "i" && "$state" == "-" ]]; then
+            printf "%sskipping '%s' (not initialized)%s\n" "$c_grey" \
+                "$path" "$c_reset"
+        else
+            paths+=("$path")
+        fi
+    done
+
+    [[ ${#paths[@]} -gt 0 ]] || return 1
+
+    case "$action" in
+        i) run_cmd git submodule update --init -- "${paths[@]}" ;;
+        d) deinit_submodules "${paths[@]}" ;;
+        u) run_cmd git submodule update -- "${paths[@]}" ;;
+    esac
+}
+
+
+# parse a selection like '1 4,7-9' into sel_idx, an index must be below n
+parse_selection() {
+    local input=${1//,/ }
+    local n=$2
+    local tok
+    local from
+    local to
+    local i
+    local -a toks=()
+
+    sel_idx=()
+    read -ra toks <<< "$input"
+
+    for tok in "${toks[@]}"; do
+        if [[ "$tok" =~ ^([0-9]{1,4})$ ]]; then
+            from=$((10#${BASH_REMATCH[1]}))  # the list shows indexes like 08
+            to=$from
+        elif [[ "$tok" =~ ^([0-9]{1,4})-([0-9]{1,4})$ ]]; then
+            from=$((10#${BASH_REMATCH[1]}))
+            to=$((10#${BASH_REMATCH[2]}))
+        else
+            err "invalid selection '$tok'"
+            return 1
+        fi
+
+        if (( from > to || to >= n )); then
+            err "invalid or out of bounds selection '$tok'"
+            return 1
+        fi
+
+        for (( i = from; i <= to; i++ )); do
+            sel_idx+=("$i")
+        done
+    done
+
+    [[ ${#sel_idx[@]} -gt 0 ]]
+}
+
+
+# menu loop:
+#   '3'     initialize submodule 3 (the default action)
+#   'd3 5'  deinitialize submodules 3 and 5, 'u' updates, indexes can be
+#           ranges ('3-6')
+#   'e'     exit
+# the menu is shown again after every action
+interactive_menu() {
+    local inp
+    local action
+    local i
+    local -a found=()
+    local -a chosen=()
+
+    while :; do
+        mapfile -t found < <(list_submodules "$term" "a")
+        if [[ ${#found[@]} -eq 0 ]]; then
+            no_match ""
+            return 1
+        fi
+
+        echo "submodules:"
+        print_submodules "${found[@]}"
+        echo "options: [i]<index> init / d deinit / u update / e exit"
+        printf 'enter option (e.g. 1 4 7-9): '
+        if ! read -r inp; then
+            echo ""
+            return 0
+        fi
+
+        if [[ -z "${inp//[[:space:]]/}" ]]; then
+            continue
+        elif [[ "$inp" =~ ^[[:space:]]*e[[:space:]]*$ ]]; then
+            return 0
+        elif [[ "$inp" =~ ^[[:space:]]*([idu]?)[[:space:]]*([0-9][0-9\ ,-]*)$ ]]
+        then
+            action=${BASH_REMATCH[1]:-i}
+        else
+            err "invalid input '$inp', expected [i|d|u]<indexes> or e"
+            echo ""
+            continue
+        fi
+
+        if ! parse_selection "${BASH_REMATCH[2]}" "${#found[@]}"; then
+            echo ""
+            continue
+        fi
+
+        chosen=()
+        for i in "${sel_idx[@]}"; do
+            chosen+=("${found[i]}")
+        done
+        apply_action "$action" "${chosen[@]}"
+        echo ""
+    done
+}
+
+
+# -i / -d / -u: act on all submodules matching the term after one
+# confirmation
+act_on_match() {
+    local action=$1
+    local filter="i"
+    local kind="initialized "
+    local verb="update"
+    local default="y"
+    local what
+    local -a found=()
+
+    case "$action" in
+        i)
+            filter="n"
+            kind="uninitialized "
+            verb="initialize"
+            ;;
+        d)
+            verb="deinitialize"
+            default="n"
+            ;;
+    esac
+
+    mapfile -t found < <(list_submodules "$term" "$filter")
+    if [[ ${#found[@]} -eq 0 ]]; then
+        no_match "$kind"
+        return 1
+    fi
+
+    if [[ ${#found[@]} -eq 1 ]]; then
+        what="'${found[0]:1}'"
+    else
+        print_submodules "${found[@]}"
+        what="these ${#found[@]} submodules"
+    fi
+
+    confirm "$verb $what?" "$default" || return 1
+    apply_action "$action" "${found[@]}"
+}
+
+
+main() {
+    setup_colors
+    parse_args "$@"
+
+    git rev-parse --is-inside-work-tree &>/dev/null || {
+        err "not inside a git repository"
+        exit 1
+    }
+
+    if [[ "$mode" == "menu" ]]; then
+        interactive_menu
+    else
+        act_on_match "$mode"
+    fi
+}
+
+
+# only run main if executed directly
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     main "$@"
 fi

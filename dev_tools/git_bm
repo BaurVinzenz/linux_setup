@@ -1,276 +1,365 @@
 #!/usr/bin/env bash
-# git_bm git branch manager
+# git_bm - git branch manager: switch to and delete local branches by menu
 
-MAIN_BRANCH="main"
+# colors, set by setup_colors
+c_reset=""
+c_red=""
+c_green=""
+c_grey=""
 
-C_RESET='\033[0m'
-C_GREEN='\033[32m'
-C_BLUE='\033[34m'
-C_RED='\033[31m'
-C_GREY='\033[90m'
+mode="menu"  # menu, c (checkout) or d (delete), set by parse_args
+term=""      # search term, set by parse_args
+
 
 print_help() {
     cat <<EOF
 NAME
-    git_bm — interactive + CLI git branch manager
+    git_bm - git branch manager
 
 SYNOPSIS
-    git_bm [OPTION] [BRANCH/TERM]
+    git_bm [OPTION [KEY]]
+
+DESCRIPTION
+    Switches to and deletes local branches without typing their names. The
+    branches are sorted by their last commit, the newest first. KEY matches
+    a part of a branch name, ignoring case.
+
+    Without an option an interactive menu lists all branches.
 
 OPTIONS
-    -i, --interactive    Interactive menu (default)
-    -l, --list           List local branches
-    -s, --search TERM    Search branches by name and interact with results
-    -h, --help           Show this help message
+    -s, --search [KEY]      menu with the branches containing KEY
+    -c, --checkout [KEY]    switch to a branch containing KEY
+    -d, --delete [KEY]      delete a branch containing KEY
+    -h, --help              show this help message
+
+MENU
+    '3' switches to branch 3, 'd3' deletes it, 'e' exits.
+
+    A single match of -c or -d only asks for confirmation, several matches
+    are listed to pick one by its index.
+
+    A branch that is not fully merged is only deleted after asking. The
+    current branch, main and master are never deleted.
+
+EXIT STATUS
+    0    success
+    1    nothing matched, the action was declined or failed
 EOF
 }
+
+
+err() {
+    printf '%serror:%s %s\n' "$c_red" "$c_reset" "$*" >&2
+}
+
+
+usage_error() {
+    err "$*"
+    echo "try 'git_bm -h' for more information" >&2
+    exit 1
+}
+
+
+setup_colors() {
+    if [[ -t 1 ]]; then
+        c_reset=$'\033[0m'
+        c_red=$'\033[31m'
+        c_green=$'\033[32m'
+        c_grey=$'\033[90m'
+    fi
+}
+
+
+parse_args() {
+    case "${1:-}" in
+        "") ;;
+        -h|--help)
+            print_help
+            exit 0
+            ;;
+        -s|--search)   shift ;;
+        -c|--checkout) mode="c"; shift ;;
+        -d|--delete)   mode="d"; shift ;;
+        *) usage_error "unknown argument '$1' (search with -s KEY)" ;;
+    esac
+
+    [[ $# -le 1 ]] || usage_error "too many arguments"
+    term=${1:-}
+}
+
 
 current_branch() {
     git branch --show-current
 }
 
-list_branches() {
-    mapfile -t branches < <(git branch --format="%(refname:short)")
-
-    local idx
-    for idx in "${!branches[@]}"; do
-        if [[ "${branches[idx]}" == "$MAIN_BRANCH" ]]; then
-            unset 'branches[idx]'
-            branches=("$MAIN_BRANCH" "${branches[@]}")
-            break
-        fi
-    done
-
-    printf "%s\n" "${branches[@]}"
-}
 
 branch_exists() {
-    local br=$1
-    git show-ref --verify --quiet "refs/heads/$br"
+    git show-ref --verify --quiet "refs/heads/$1"
 }
+
+
+# print the local branches containing the term, the newest commit first
+list_branches() {
+    local term=${1,,}
+    local br
+
+    while IFS= read -r br; do
+        if [[ -z "$term" || "${br,,}" == *"$term"* ]]; then
+            printf '%s\n' "$br"
+        fi
+    done < <(git for-each-ref --sort=-committerdate \
+        --format='%(refname:lstrip=2)' refs/heads)
+}
+
+
+no_match() {
+    if [[ -n "$term" ]]; then
+        err "no branches matching '$term' found"
+    else
+        err "no branches found"
+    fi
+}
+
+
+# print the given branches with their index, the current one in green
+print_branches() {
+    local cb
+    local br
+    local marker
+    local color
+    local i=0
+    cb=$(current_branch)
+
+    for br in "$@"; do
+        marker=" "
+        color=""
+        if [[ "$br" == "$cb" ]]; then
+            marker="*"
+            color=$c_green
+        fi
+        printf '[%02d] %s %s%s%s\n' "$i" "$marker" "$color" "$br" \
+            "${color:+$c_reset}"
+        i=$((i + 1))
+    done
+}
+
+
+show_cmd() {
+    printf '%s$ %s%s\n' "$c_grey" "$*" "$c_reset"
+}
+
+
+# ask a yes/no question, enter selects the default (y or n), the end of the
+# input is a no
+confirm() {
+    local question=$1
+    local default=$2
+    local resp
+
+    if [[ "$default" == "y" ]]; then
+        printf '%s [Y/n]: ' "$question"
+    else
+        printf '%s [y/N]: ' "$question"
+    fi
+
+    if ! read -r resp; then
+        echo ""
+        return 1
+    fi
+
+    case "$resp" in
+        [Yy]) return 0 ;;
+        [Nn]) return 1 ;;
+        "")   [[ "$default" == "y" ]] ;;
+        *)    return 1 ;;
+    esac
+}
+
+
+switch_branch() {
+    local br=$1
+
+    show_cmd git switch "$br"
+    git switch "$br"
+}
+
+
+# main, master and the current branch must not be deleted
+check_deletable() {
+    local br=$1
+
+    if [[ "$br" == "main" || "$br" == "master" ]]; then
+        err "cannot delete '$br'"
+        return 1
+    fi
+    if [[ "$br" == "$(current_branch)" ]]; then
+        err "cannot delete the current branch"
+        return 1
+    fi
+}
+
 
 delete_branch() {
     local br=$1
-    local cb=$(current_branch)
 
-    if [[ "$br" == "$MAIN_BRANCH" ]]; then
-        echo -e "${C_RED}error:${C_RESET} cannot delete '$MAIN_BRANCH'"
-        return 1
-    fi
+    check_deletable "$br" || return 1
 
-    if [[ "$br" == "$cb" ]]; then
-        echo -e "${C_RED}error:${C_RESET} cannot delete current branch"
-        return 1
-    fi
-
-    echo -ne "Are you sure you want to delete branch '${C_BLUE}$br${C_RESET}'? (y/N): "
-    read -r resp
-    if [[ ! "$resp" =~ ^[Yy]$ ]]; then
-        echo "Deletion cancelled."
+    show_cmd git branch -d "$br"
+    if git branch -d "$br"; then
         return 0
     fi
 
-    echo -e "${C_GREY}$ git branch -d $br${C_RESET}"
-    git branch -d "$br" 2>/dev/null || {
-        echo -n "Branch '$br' not fully merged. Force delete? (y/N): "
-        read -r force_resp
-        if [[ "$force_resp" =~ ^[Yy]$ ]]; then
-            echo -e "${C_GREY}$ git branch -D $br${C_RESET}"
-            git branch -D "$br"
-        fi
-    }
-}
-
-checkout_branch() {
-    local br=$1
-
-    if ! branch_exists "$br"; then
-        echo -e "${C_RED}error:${C_RESET} branch '$br' does not exist"
-        return 1
+    # git printed the reason, only offer a forced deletion if the branch is
+    # still there (e.g. it is not fully merged)
+    if branch_exists "$br" && confirm "force delete '$br'?" "n"; then
+        show_cmd git branch -D "$br"
+        git branch -D "$br"
+        return
     fi
 
-    echo -e "${C_GREY}$ git checkout $br${C_RESET}"
-    git checkout "$br"
+    return 1
 }
 
-cleanup() {
-    tput cnorm
-    tput rmcup
+
+# act on a branch: c = switch to it, d = delete it
+run_action() {
+    local action=$1
+    local br=$2
+
+    if [[ "$action" == "c" ]]; then
+        switch_branch "$br"
+    else
+        delete_branch "$br"
+    fi
 }
 
-run_external_cmd() {
-    cleanup
-    echo -e "${C_GREY}$ $*${C_RESET}\n"
-    "$@"
-    echo -ne "\n${C_GREY}Press any key to return...${C_RESET}"
-    read -rsn1
-    echo ""
-    tput smcup
-    tput civis
-}
 
+# menu loop:
+#   '3'   switch to branch 3 and leave
+#   'd3'  delete branch 3 and show the menu again for further deletions
+#   'e'   exit
 interactive_menu() {
-    local menu_branches=("$@")
+    local inp
+    local action
+    local idx
+    local -a found=()
 
-    if [[ ${#menu_branches[@]} -eq 0 ]]; then
-        mapfile -t menu_branches < <(list_branches)
-    fi
-
-    local current=0
-    local total=${#menu_branches[@]}
-    local key
-
-    tput smcup
-    tput civis
-
-    trap cleanup EXIT
-    trap "exit" INT TERM
-
-    while : ; do
-        tput cup 0 0
-        local cb=$(current_branch)
-
-        echo -ne "current branch: ${C_GREEN}$cb${C_RESET}"
-        tput el
-        echo -e "\nbranches:"
-
-        for i in "${!menu_branches[@]}"; do
-            local br="${menu_branches[i]}"
-            tput el
-
-            local branch_color=""
-            if [[ "$br" == "$cb" ]]; then
-                branch_color="${C_GREEN}"
-            elif [[ "$br" == "$MAIN_BRANCH" ]]; then
-                branch_color="${C_BLUE}"
-            else
-                branch_color="\033[37m"
-            fi
-
-            if [ $i -eq $current ]; then
-                printf " \e[7m${branch_color}%s\e[0m\n" "$br"
-            else
-                printf " ${branch_color}%s${C_RESET}\n" "$br"
-            fi
-        done
-
-        tput el
-        echo "--------------------------------------------------------"
-        echo -n " [j/k] Nav | [l/Enter] Checkout | [d] Del | [f] Diff | [m] Merge | [q] Quit"
-        tput el
-
-        IFS= read -rsn1 key
-        if [[ "$key" == $'\x1b' ]]; then
-            read -rsn2 -t 0.01 key
+    while :; do
+        mapfile -t found < <(list_branches "$term")
+        if [[ ${#found[@]} -eq 0 ]]; then
+            no_match
+            return 1
         fi
 
-        case "$key" in
-            j|"[B")
-                ((current++))
-                ;;
-            k|"[A")
-                ((current--))
-                ;;
-            l|"")
-                cleanup
-                checkout_branch "${menu_branches[current]}"
-                exit 0
-                ;;
-            f)
-                run_external_cmd git diff "$cb".."${menu_branches[current]}"
-                ;;
-            m)
-                run_external_cmd git merge "${menu_branches[current]}"
-                ;;
-            d)
-                cleanup
-                delete_branch "${menu_branches[current]}"
-                mapfile -t menu_branches < <(list_branches)
-                total=${#menu_branches[@]}
+        echo "branches:"
+        print_branches "${found[@]}"
+        echo "options: <index> switch / d<index> delete / e exit"
+        printf 'enter option: '
+        if ! read -r inp; then
+            echo ""
+            return 0
+        fi
+        inp=${inp//[[:space:]]/}
 
-                [[ $current -ge $total ]] && current=$((total - 1))
+        if [[ -z "$inp" ]]; then
+            continue
+        elif [[ "$inp" == "e" ]]; then
+            return 0
+        elif [[ "$inp" =~ ^(d?)([0-9]{1,4})$ ]]; then
+            action=${BASH_REMATCH[1]:-c}
+            idx=$((10#${BASH_REMATCH[2]}))  # the list shows indexes like 08
+        else
+            err "invalid input '$inp', expected <index>, d<index> or e"
+            echo ""
+            continue
+        fi
 
-                echo -ne "\n${C_GREY}Press any key to return...${C_RESET}"
-                read -rsn1
-                echo ""
-                tput smcup
-                tput civis
-                ;;
-            q|h|$'\a')
-                exit 0
-                ;;
-        esac
+        if (( idx >= ${#found[@]} )); then
+            err "index out of bounds"
+            echo ""
+            continue
+        fi
 
-        [[ $current -lt 0 ]] && current=0
-        [[ $current -ge $total ]] && current=$((total - 1))
+        if [[ "$action" == "c" ]]; then
+            switch_branch "${found[idx]}"
+            return
+        fi
+
+        # a deletion is followed by a refreshed menu to allow several of them
+        delete_branch "${found[idx]}"
+        echo ""
     done
 }
 
-search_branches() {
-    local term=$1
 
-    mapfile -t matches < <(git branch --format="%(refname:short)" | grep -i "$term")
+# -c / -d: act on a branch matching the term. a single match is only
+# confirmed, several matches are listed to pick one
+act_on_match() {
+    local action=$1
+    local br
+    local inp
+    local -a found=()
 
-    if [[ ${#matches[@]} -eq 0 ]]; then
-        echo -e "${C_RED}error:${C_RESET} no branches matching '$term' found"
+    mapfile -t found < <(list_branches "$term")
+    if [[ ${#found[@]} -eq 0 ]]; then
+        no_match
         return 1
     fi
 
-    interactive_menu "${matches[@]}"
+    if [[ ${#found[@]} -eq 1 ]]; then
+        br=${found[0]}
+        if [[ "$action" == "c" ]]; then
+            if [[ "$br" == "$(current_branch)" ]]; then
+                echo "already on '$br'"
+                return 0
+            fi
+            confirm "check out '$br'?" "y" || return 1
+        else
+            check_deletable "$br" || return 1
+            confirm "delete '$br'?" "n" || return 1
+        fi
+        run_action "$action" "$br"
+        return
+    fi
+
+    print_branches "${found[@]}"
+    printf 'enter branch index (e to exit): '
+    if ! read -r inp; then
+        echo ""
+        return 1
+    fi
+    inp=${inp//[[:space:]]/}
+
+    if [[ "$inp" == "e" ]]; then
+        return 0
+    fi
+    if [[ ! "$inp" =~ ^[0-9]{1,4}$ ]] || (( 10#$inp >= ${#found[@]} )); then
+        err "invalid index '$inp'"
+        return 1
+    fi
+
+    run_action "$action" "${found[10#$inp]}"
 }
 
+
 main() {
+    setup_colors
+    parse_args "$@"
+
     git rev-parse --is-inside-work-tree &>/dev/null || {
-        echo -e "${C_RED}error:${C_RESET} not inside a git repository"
+        err "not inside a git repository"
         exit 1
     }
 
-    if [[ $# -eq 0 ]]; then
+    if [[ "$mode" == "menu" ]]; then
         interactive_menu
-        exit 0
+    else
+        act_on_match "$mode"
     fi
-
-case "$key" in
-            j|"[B")
-                ((current++))
-                ;;
-            k|"[A")
-                ((current--))
-                ;;
-            l|"")
-                cleanup
-                checkout_branch "${menu_branches[current]}"
-                exit 0
-                ;;
-            f)
-                cleanup
-                echo -e "${C_GREY}$ git diff $cb..${menu_branches[current]}${C_RESET}"
-                git diff "$cb".."${menu_branches[current]}"
-                exit 0
-                ;;
-            m)
-                run_external_cmd git merge "${menu_branches[current]}"
-                ;;
-            d)
-                cleanup
-                delete_branch "${menu_branches[current]}"
-                mapfile -t menu_branches < <(list_branches)
-                total=${#menu_branches[@]}
-
-                [[ $current -ge $total ]] && current=$((total - 1))
-
-                echo -ne "\n${C_GREY}Press any key to return...${C_RESET}"
-                read -rsn1
-                echo ""
-                tput smcup
-                tput civis
-                ;;
-            q|h|$'\a')
-                exit 0
-                ;;
-        esac
 }
 
+
+# only run main if executed directly
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     main "$@"
 fi

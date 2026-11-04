@@ -25,7 +25,7 @@ mkcd() {
 
 
 # remove UTF-8 BOM from a file
-remove_bom() {
+rm_bom() {
     if [[ "$#" -ne 1 ]]; then
         echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting one"
         return 1
@@ -64,8 +64,8 @@ uzd() {
 
 # check for memory leaks
 check_leaks() {
-    local target=${1:-"main"} # search for default 'prog'
-    
+    local target=${1:-"prog"} # search for default 'prog'
+
     if [[ ! -f "$target" ]]; then
         echo -e "\e[31mError: binary '$target' not found - build it first!\e[0m"
         return 1

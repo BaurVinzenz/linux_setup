@@ -92,28 +92,60 @@ alias gi='grep -i'              # ignore case
 # nnn (file manager) - change dir on exit to current dir
 # note: use Ctrl+G to exit and stay in the directory
 fm() {
-        # use a temporary file to store the exit path
-        export NNN_TMPFILE="/tmp/nnn_lastd"
+    if ! command -v nnn >/dev/null 2>&1; then
+        echo 'nnn not installed (sudo apt-get install nnn)'
+        return 1
+    fi
 
-        # -e: open files in default text editor (vim)
-        # -H: show hidden files
-        command nnn -eH "$@"
+    # use a temporary file to store the exit path
+    export NNN_TMPFILE="/tmp/nnn_lastd"
 
-        # if the temporary file exists, source it to execute the 'cd' command
-        if [ -f "$NNN_TMPFILE" ]; then
-                . "$NNN_TMPFILE"
-                rm -f "$NNN_TMPFILE"
-        fi
+    # -e: open files in default text editor (vim)
+    # -H: show hidden files
+    command nnn -eH "$@"
+
+    # if the temporary file exists, source it to execute the 'cd' command
+    if [ -f "$NNN_TMPFILE" ]; then
+        . "$NNN_TMPFILE"
+        rm -f "$NNN_TMPFILE"
+    fi
+}
+
+# thunar (xfce file explorer) - open in background and suppress GTK warnings
+# note: opens the current dir if no path is given
+fe() {
+    if ! command -v thunar >/dev/null 2>&1; then
+        echo 'thunar not installed (sudo apt-get install thunar)'
+        return 1
+    fi
+
+    thunar "${1:-.}" >/dev/null 2>&1 &
+}
+
+# flameshot (screenshot tool) - start the capture gui
+fs() {
+    if ! command -v flameshot >/dev/null 2>&1; then
+        echo 'flameshot not installed (sudo apt-get install flameshot)'
+        return 1
+    fi
+
+    flameshot gui >/dev/null 2>&1 &
+}
+
+# vscode - open in background and suppress terminal messages
+# note: opens the current dir if no path is given
+vsc() {
+    if ! command -v code >/dev/null 2>&1; then
+        echo 'vscode not installed (see https://code.visualstudio.com/docs/setup/linux)'
+        return 1
+    fi
+
+    code "${1:-.}" >/dev/null 2>&1 &
 }
 
 # tree (visualize underlying dir and file structure)
 alias t='tree -I ".git" -C -L 2'      # quick overview (2 levels)
-alias ta='tree -a -I ".git" -C -L 2'  # deep dive (3 levels) including hidden files
-
-# open geany in background and suppress terminal error messages (GTK warnings)
-ge() {
-    geany "$@" >/dev/null 2>&1 &
-}
+alias ta='tree -a -I ".git" -C -L 3'  # deep dive (3 levels) including hidden files
 
 
 # --- includes -----------------------------------------------------------------

@@ -70,7 +70,7 @@ Shell options and prompt: `autocd`, `cdspell`, vi mode on the command line, `vim
 | `inst_deb FILE.deb` | install a local `.deb` file including its dependencies |
 | `mkcd DIR` | create a directory and enter it |
 | `remove_bom FILE` | remove the UTF-8 byte order mark of a file |
-| `rmd DIR...` | remove directories recursively (`sudo rm -rf`, no confirmation) |
+| `rmd DIR...` | remove directories recursively, asks `[y/N]` for every directory (no `sudo`) |
 | `uzd FILE.zip` | unzip into a directory named like the archive |
 | `check_leaks [BIN]` | run valgrind with a full leak check on `./BIN`, default `./prog` |
 

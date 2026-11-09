@@ -129,4 +129,5 @@ fi
 echo ""
 echo -e "\e[1;32mSUCCESS: update finished!\e[0m"
 echo -e "\e[1;33mRUN: 'source ~/.bashrc' to apply changes\e[0m"
+echo -e "\e[2mTIP: 'DEV_DEBUG=true source ~/.bashrc' shows what is loaded at shell start\e[0m"
 echo ""

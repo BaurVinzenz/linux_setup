@@ -39,15 +39,33 @@ rm_bom() {
 }
 
 
-# delete complete directories - requires at least one argument
+# delete complete directories, asks for every directory - requires at least one argument
+# note: no sudo, a root-owned directory has to be removed explicitly with sudo rm
 rmd() {
     if [[ "$#" -lt 1 ]]; then
         echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting at least one"
         return 1
     fi
+
+    local arg
     for arg in "$@"; do
-        sudo rm -rf "$arg"
+        if [[ ! -d "$arg" ]]; then
+            echo -e "${C_RED}err:${C_RESET} '$arg' is not a directory"
+            return 1
+        fi
     done
+
+    # a declined directory is skipped, the others are still asked
+    local resp
+    local ret=0
+    for arg in "$@"; do
+        read -r -p "delete directory '$arg' and its content? [y/N]: " resp || { echo ""; return 1; }
+        if [[ "$resp" =~ ^[Yy]$ ]]; then
+            rm -rf -- "$arg" || ret=1
+        fi
+    done
+
+    return "$ret"
 }
 
 

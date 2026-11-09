@@ -26,8 +26,8 @@ export VISUAL='vim'
 
 HISTTIMEFORMAT="%F %T " # add date and time formatting to history
 HISTCONTROL=ignoreboth  # ignore duplicate commands
-HISTSIZE=1000
-HISTFILESIZE=2000
+HISTSIZE=10000
+HISTFILESIZE=20000
 
 
 # --- general settings ---------------------------------------------------------
@@ -38,7 +38,11 @@ c_usrh='\[\033[32m\]'   # green    - user and hostname
 c_dir='\[\033[36m\]'    # cyan     - directories
 c_br='\[\033[90m\]'     # gray     - branches
 
-export TERM=xterm-256color
+# a plain xterm announces only 8 colors, the vim colors need 256
+# note: other values (tmux, screen, linux console) are left untouched
+case "$TERM" in
+    xterm|xterm-color) export TERM=xterm-256color ;;
+esac
 
 # helper function for shell prompt
 parse_git_br() {

@@ -1,6 +1,9 @@
 [include]
     path = ~/.gitconfig_private
 
+[user]
+    useConfigOnly = true
+
 [core]
     autocrlf = input
     editor = vim

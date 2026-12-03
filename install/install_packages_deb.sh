@@ -10,6 +10,7 @@ packages=(
     make
     nnn
     python3
+    source-highlight
     tree
     valgrind
     vim

@@ -16,8 +16,10 @@ shopt -s extglob       # enable extended globbing (needed for lh alias)
 shopt -s autocd        # remove need to use 'cd'
 shopt -s cdspell       # ignore minor spelling mismatches
 
-# preferred editor for local and remote sessions
+# preferred editor and pager for local and remote sessions
 export PAGER="less"
+export LESSOPEN="| /usr/share/source-highlight/src-hilite-lesspipe.sh %s"
+export LESS=' -R '
 export EDITOR='vim'
 export VISUAL='vim'
 

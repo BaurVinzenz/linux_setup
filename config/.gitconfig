@@ -1,39 +1,48 @@
-[include]
-    path = ~/.gitconfig_private
-
 [user]
     useConfigOnly = true
+
+[init]
+    defaultBranch = main
 
 [core]
     autocrlf = input
     editor = vim
-    longpaths = true
-    whitespace = cr-at-eol
+
+[diff]
+    algorithm = histogram
+
+[pull]
+    ff = only
 
 [push]
     autoSetupRemote = true
 
 [alias]
     b = branch
-    c = commit
     co = checkout
     cp = cherry-pick
     d = diff
     dt = difftool
-    l = log --name-status
-    p = push
-    s = status
-    sc = submodule foreach --recursive git clean -dfx
-    sd = submodule deinit -f
-    sr = submodule foreach --recursive git reset --hard
-    ss = submodule status
-    su = submodule update --init
-    sua = submodule update --init --recursive
-    t = describe --tags
     h = rev-parse HEAD
+    l = log --name-status
+    s = status
+    t = describe --tags
 
+    # submodules
+    smc = submodule foreach --recursive git clean -dfx
+    smd = submodule deinit -f
+    smr = submodule foreach --recursive git reset --hard
+    sms = submodule status
+    smu = submodule update --init
+    smua = submodule update --init --recursive
+
+# note: requires git-lfs package installed
 [filter "lfs"]
     required = true
     clean = git-lfs clean -- %f
     smudge = git-lfs smudge -- %f
-    process = git-lfs filter-process 
+    process = git-lfs filter-process
+
+[include]
+    path = ~/.gitconfig_private
+

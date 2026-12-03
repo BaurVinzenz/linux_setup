@@ -117,16 +117,17 @@ fm() {
     fi
 }
 
-# thunar (xfce file explorer) - open in background and suppress GTK warnings
+# file explorer (default graphical) - open in background
 # note: opens the current dir if no path is given
 fe() {
-    if ! command -v thunar >/dev/null 2>&1; then
-        echo 'thunar not installed (sudo apt-get install thunar)'
+    if ! command -v xdg-open >/dev/null 2>&1; then
+        echo 'xdg-open not installed (sudo apt-get install xdg-utils)'
         return 1
     fi
 
-    thunar "${1:-.}" >/dev/null 2>&1 &
+    xdg-open "${1:-.}" >/dev/null 2>&1 &
 }
+
 
 # flameshot (screenshot tool) - start the capture gui
 fs() {

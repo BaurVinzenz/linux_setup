@@ -1,5 +1,8 @@
+#!/usr/bin/env bash
 # script to install basic packages on debian distros
 
+# packages to install (some may already be pre-installed or overlap with
+# meta-packages, listed explicitly for full transparency)
 packages=(
     clang
     flameshot
@@ -7,6 +10,7 @@ packages=(
     gcc
     gdb
     git
+    git-lfs
     make
     nnn
     python3
@@ -14,7 +18,9 @@ packages=(
     tree
     valgrind
     vim
+    xdg-utils
 )
+
 
 # ask a yes/no question, enter selects the default (y or n), the end of the
 # input is a no

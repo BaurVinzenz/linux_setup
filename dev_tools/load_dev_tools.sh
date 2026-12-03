@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# load_dev_tools.sh - dynamically load all helper dev tools in this directory
+# load_dev_tools.sh - source *.sh libraries and expose interactive tools as aliases
 
-# config
+# interactive executables in this directory to expose as shell commands
+# ('.py' entries are wrapped with python3)
 interactive_tools=(git_bm git_sm)
 
 
-# debug log helper (shadowing update_setup.sh style)
+# debug log helper (matches update_setup.sh style)
 log_debug() {
     [[ "$DEV_DEBUG" == "true" ]] && echo -e "\e[2m[LOADER] $1\e[0m"
 }
@@ -13,9 +14,9 @@ log_debug() {
 
 # absolute path to this directory
 tools_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export tools_include_path="$tools_dir"  # export for convenience to allow quick access via command line
+export tools_include_path="$tools_dir"  # exported for quick command-line access
 
-# check if tools directory exists
+# verify tools directory exists
 if [ ! -d "$tools_dir" ]; then
     [[ "$DEV_DEBUG" == "true" ]] && echo -e "\e[31m[LOADER-ERR] directory '$tools_dir' not found\e[0m"
     return 1
@@ -24,14 +25,14 @@ fi
 log_debug "scanning directory: $tools_dir"
 
 
-# source shell scripts (*.sh)
+# source all shell function libraries (*.sh)
 for tool_file in "$tools_dir"/*.sh; do
     [ -f "$tool_file" ] || continue
 
     # skip the loader itself
     [[ "$(basename "$tool_file")" == "$(basename "${BASH_SOURCE[0]}")" ]] && continue
 
-    # ensure file is executable and clean up if necessary
+    # ensure executable bit is set and sanitize UTF-8 BOM + CRLF line endings
     chmod +x "$tool_file"
     sed -i '1s/^\xEF\xBB\xBF//; s/\r$//' "$tool_file" 2>/dev/null
 
@@ -43,7 +44,7 @@ for tool_file in "$tools_dir"/*.sh; do
 done
 
 
-# create aliases
+# expose interactive scripts as shell aliases
 for t in "${interactive_tools[@]}"; do
     full_file="$tools_dir/$t"
 

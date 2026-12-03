@@ -28,12 +28,10 @@
     s = status
     t = describe --tags
 
-    # submodules
+    # submodules (see git_sm for interactive init/deinit/update)
     smc = submodule foreach --recursive git clean -dfx
-    smd = submodule deinit -f
     smr = submodule foreach --recursive git reset --hard
     sms = submodule status
-    smu = submodule update --init
     smua = submodule update --init --recursive
 
 # note: requires git-lfs package installed

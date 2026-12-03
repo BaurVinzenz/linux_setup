@@ -83,11 +83,11 @@ Sets `vim` as editor, `main` as default branch, `histogram` diff algorithm, fast
 | alias | command | alias | command |
 | :--- | :--- | :--- | :--- |
 | `git b` | `branch` | `git sms` | `submodule status` |
-| `git co` | `checkout` | `git smu` | `submodule update --init` |
-| `git cp` | `cherry-pick` | `git smua` | `submodule update --init --recursive` |
-| `git d` | `diff` | `git smd` | `submodule deinit -f` |
-| `git dt` | `difftool` | `git smr` | `submodule foreach --recursive git reset --hard` |
-| `git h` | `rev-parse HEAD` | `git smc` | `submodule foreach --recursive git clean -dfx` |
+| `git co` | `checkout` | `git smua` | `submodule update --init --recursive` |
+| `git cp` | `cherry-pick` | `git smr` | `submodule foreach --recursive git reset --hard` |
+| `git d` | `diff` | `git smc` | `submodule foreach --recursive git clean -dfx` |
+| `git dt` | `difftool` | | |
+| `git h` | `rev-parse HEAD` | | |
 | `git l` | `log --name-status` | | |
 | `git s` | `status` | | |
 | `git t` | `describe --tags` | | |
@@ -109,9 +109,8 @@ Both tools present interactive menus so you don't have to type branch or submodu
 
 | name | description |
 | :--- | :--- |
-| `inst_deb FILE.deb` | install a local `.deb` package along with its dependencies |
 | `mkcd DIR` | create a directory and `cd` into it |
-| `remove_bom FILE` | strip the UTF-8 byte order mark (BOM) from a file |
+| `rm_bom FILE` | strip the UTF-8 byte order mark (BOM) from a file |
 | `rmd DIR...` | remove directories recursively, prompting `[y/N]` for each directory (no `sudo`) |
 | `uzd FILE.zip` | extract an archive into a directory matching its filename |
 | `check_leaks [BIN]` | run Valgrind with full leak check on `./BIN` (defaults to `./prog`) |
@@ -130,9 +129,7 @@ Installs `clang`, `flameshot`, `g++`, `gcc`, `gdb`, `git`, `git-lfs`, `make`, `n
 
 `dev_tools/load_dev_tools.sh` runs automatically on every interactive shell start:
 
-* Every `*.sh` file in `dev_tools/` is sourced, making its functions immediately available in your shell.
-* Extensionless scripts become commands when added to `interactive_tools` inside the loader (`.py` entries are aliased with `python3`).
-* Loaded files are automatically marked executable and stripped of UTF-8 BOMs and CRLF line endings.
+* Every `*.sh` file in `dev_tools/` is sourced, making its functions available in the shell.
+* Extensionless or `.py` scripts become commands when added to `interactive_tools` inside the loader.
 
 Keep the short description comments when adding new aliases, functions, or scripts, and update the corresponding table in this README.
-

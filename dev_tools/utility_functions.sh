@@ -1,17 +1,9 @@
+#!/usr/bin/env bash
+# utility_functions.sh - general-purpose shell helper functions
+
 C_RESET='\033[0m'
 C_RED='\033[31m'
-
-# install .deb files
-inst_deb() {
-    if [[ "$#" -ne 1 ]]; then
-        echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting one"
-        return 1
-    elif [[ "${1##*.}" != "deb" ]]; then
-        echo -e "${C_RED}err:${C_RESET} invalid or missing input file extension - expecting '.deb'"
-        return 1
-    fi
-    sudo apt-get install "./${1}"
-}
+C_BLUE='\033[1;34m'
 
 
 # make new directory and enter it
@@ -20,7 +12,7 @@ mkcd() {
         echo -e "${C_RED}err:${C_RESET} invalid number of input arguments - expecting one"
         return 1
     fi
-    mkdir -p "$1" && cd "$1"
+    mkdir -p "$1" && cd "$1" || return 1
 }
 
 
@@ -82,14 +74,19 @@ uzd() {
 
 # check for memory leaks
 check_leaks() {
-    local target=${1:-"prog"} # search for default 'prog'
-
-    if [[ ! -f "$target" ]]; then
-        echo -e "\e[31mError: binary '$target' not found - build it first!\e[0m"
+    if ! command -v valgrind >/dev/null 2>&1; then
+        echo -e "${C_RED}err:${C_RESET} valgrind not installed (sudo apt-get install valgrind)"
         return 1
     fi
 
-    echo -e "\e[1;34mrunning valgrind on $target...\e[0m"
+    local target=${1:-"prog"} # search for default 'prog'
+
+    if [[ ! -f "$target" ]]; then
+        echo -e "${C_RED}err:${C_RESET} binary '$target' not found - build it first"
+        return 1
+    fi
+
+    echo -e "${C_BLUE}running valgrind on $target...${C_RESET}"
     valgrind --leak-check=full \
              --show-leak-kinds=all \
              --track-origins=yes \

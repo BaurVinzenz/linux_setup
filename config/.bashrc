@@ -15,9 +15,9 @@ shopt -s histappend    # append to the history file, don't overwrite it
 shopt -s extglob       # enable extended globbing (needed for lh alias)
 shopt -s autocd        # remove need to use 'cd'
 shopt -s cdspell       # ignore minor spelling mismatches
-set -o vi              # allow vim commands on command line
 
 # preferred editor for local and remote sessions
+export PAGER="less"
 export EDITOR='vim'
 export VISUAL='vim'
 

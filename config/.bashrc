@@ -129,7 +129,6 @@ fe() {
     xdg-open "${1:-.}" >/dev/null 2>&1 &
 }
 
-
 # flameshot (screenshot tool) - start the capture gui
 fs() {
     if ! command -v flameshot >/dev/null 2>&1; then

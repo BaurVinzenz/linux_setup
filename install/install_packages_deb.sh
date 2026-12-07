@@ -48,6 +48,9 @@ confirm() {
     esac
 }
 
+
+# --- main ---------------------------------------------------------------------
+
 # allow exit
 echo 'by executing this script following packages will be installed:'
 echo "${packages[@]}"
@@ -71,7 +74,7 @@ fi
 echo ''
 
 # install packages
-for i in ${!packages[@]}; do
+for i in "${!packages[@]}"; do
     echo "installing package [$((i + 1))/${#packages[@]}]: ${packages[i]}"
     sudo apt-get install "${packages[i]}"
     if [ "$((i + 1))" -lt "${#packages[@]}" ]; then

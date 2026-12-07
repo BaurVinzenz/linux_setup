@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # debug option
 export DEV_DEBUG=${DEV_DEBUG:-false}
 

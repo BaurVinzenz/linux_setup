@@ -12,6 +12,8 @@ log_debug() {
 }
 
 
+# --- main ---------------------------------------------------------------------
+
 # absolute path to this directory
 tools_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export tools_include_path="$tools_dir"  # exported for quick command-line access

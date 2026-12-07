@@ -1,13 +1,13 @@
 # linux_setup
 
-Shell, Git, and Vim setup for Debian-based systems. One script takes a fresh installation to a ready workspace: configuration files, shell functions, interactive Git tools, and essential packages.
+Shell, Git, and Vim setup for Linux systems. **Currently only Debian-based distros are supported**, with others potentially added in the future. One script takes a fresh installation to a ready workspace: configuration files, shell functions, interactive Git tools, and essential packages.
 
 ---
 
-## Quick Start
+## quick start
 
 ```bash
-git clone <repo_url>
+git clone git@github.com:BaurVinzenz/linux_setup.git
 cd linux_setup
 ./update_setup.sh
 source ~/.bashrc
@@ -27,18 +27,9 @@ Shell startup is silent by default. To inspect which tools and functions are loa
 DEV_DEBUG=true source ~/.bashrc
 ```
 
-### Private Files
-
-Both `.bashrc` and `.gitconfig` source optional private files so machine- or identity-specific settings stay out of this public repository. Missing files are skipped silently.
-
-| file | included by |
-| :--- | :--- |
-| `~/.bashrc_private` | `.bashrc` |
-| `~/.gitconfig_private` | `.gitconfig` |
-
 ---
 
-## File Structure
+## file structure
 
 | path | description |
 | :--- | :--- |
@@ -49,9 +40,20 @@ Both `.bashrc` and `.gitconfig` source optional private files so machine- or ide
 
 ---
 
-## What You Get
+## private files
 
-### Shell (`config/.bashrc`)
+Both `.bashrc` and `.gitconfig` source optional private files so machine- or identity-specific settings stay out of this public repository. Missing files are skipped silently.
+
+| file | included by |
+| :--- | :--- |
+| `~/.bashrc_private` | `.bashrc` |
+| `~/.gitconfig_private` | `.gitconfig` |
+
+---
+
+## what you get
+
+### shell (`config/.bashrc`)
 
 Configures `autocd`, `cdspell`, `vim` as default editor, `less` with `source-highlight` syntax coloring, timestamped history, a two-line prompt (user, host, directory, and current Git branch), colored GCC diagnostics, and custom `ls` colors for source files.
 
@@ -74,29 +76,38 @@ Configures `autocd`, `cdspell`, `vim` as default editor, `less` with `source-hig
 
 `fm`, `fe`, `fs`, and `vsc` print an install hint if the underlying tool is missing. `fe` and `vsc` default to the current directory when called without arguments.
 
-### Git (`config/.gitconfig`)
+### git (`config/.gitconfig`)
 
 Sets `vim` as editor, `main` as default branch, `histogram` diff algorithm, fast-forward-only pulls (`ff = only`), automatic upstream setup on first push, normalized line endings (`autocrlf = input`), and Git LFS filters.
 
 > **Note:** State-changing commands like `commit`, `push`, and `pull` are intentionally left unaliased so they must be typed out deliberately.
 
-| alias | command | alias | command |
-| :--- | :--- | :--- | :--- |
-| `git b` | `branch` | `git sms` | `submodule status` |
-| `git co` | `checkout` | `git smua` | `submodule update --init --recursive` |
-| `git cp` | `cherry-pick` | `git smr` | `submodule foreach --recursive git reset --hard` |
-| `git d` | `diff` | `git smc` | `submodule foreach --recursive git clean -dfx` |
-| `git dt` | `difftool` | | |
-| `git h` | `rev-parse HEAD` | | |
-| `git l` | `log --name-status` | | |
-| `git s` | `status` | | |
-| `git t` | `describe --tags` | | |
+| alias | command |
+| :--- | :--- |
+| `git b` | `branch` |
+| `git co` | `checkout` |
+| `git cp` | `cherry-pick` |
+| `git d` | `diff` |
+| `git dt` | `difftool` |
+| `git h` | `rev-parse HEAD` |
+| `git l` | `log --name-status` |
+| `git s` | `status` |
+| `git t` | `describe --tags` |
 
-### Vim (`config/.vimrc`)
+#### submodule aliases
+
+| alias | command |
+| :--- | :--- |
+| `git sms` | `submodule status` |
+| `git smua` | `submodule update --init --recursive` |
+| `git smr` | `submodule foreach --recursive git reset --hard` |
+| `git smc` | `submodule foreach --recursive git clean -dfx` |
+
+### vim (`config/.vimrc`)
 
 Relative line numbers (`F12` toggles), dark color scheme for 256-color terminals, column 81 marker, file-type-aware indentation (tabs for Makefiles), mode-dependent cursor shape, search highlighting, no UTF-8 BOM on save, and `.tpp` files treated as C++.
 
-### Interactive Tools (`dev_tools/`)
+### interactive tools (`dev_tools/`)
 
 | name | description |
 | :--- | :--- |
@@ -105,7 +116,7 @@ Relative line numbers (`F12` toggles), dark color scheme for 256-color terminals
 
 Both tools present interactive menus so you don't have to type branch or submodule names manually. Run `git_bm -h` or `git_sm -h` for CLI flags.
 
-### Utility Functions (`dev_tools/utility_functions.sh`)
+### utility functions (`dev_tools/utility_functions.sh`)
 
 | name | description |
 | :--- | :--- |
@@ -115,7 +126,7 @@ Both tools present interactive menus so you don't have to type branch or submodu
 | `uzd FILE.zip` | extract an archive into a directory matching its filename |
 | `check_leaks [BIN]` | run Valgrind with full leak check on `./BIN` (defaults to `./prog`) |
 
-### Packages (`install/install_packages_deb.sh`)
+### packages (`install/install_packages_deb.sh`)
 
 Installs `clang`, `flameshot`, `g++`, `gcc`, `gdb`, `git`, `git-lfs`, `make`, `nnn`, `python3`, `source-highlight`, `tree`, `valgrind`, `vim`, and `xdg-utils` via `apt-get`. It prompts before installing and before upgrading packages, and can also be run standalone:
 
@@ -125,7 +136,7 @@ Installs `clang`, `flameshot`, `g++`, `gcc`, `gdb`, `git`, `git-lfs`, `make`, `n
 
 ---
 
-## Extending
+## extending
 
 `dev_tools/load_dev_tools.sh` runs automatically on every interactive shell start:
 
@@ -133,3 +144,22 @@ Installs `clang`, `flameshot`, `g++`, `gcc`, `gdb`, `git`, `git-lfs`, `make`, `n
 * Extensionless or `.py` scripts become commands when added to `interactive_tools` inside the loader.
 
 Keep the short description comments when adding new aliases, functions, or scripts, and update the corresponding table in this README.
+
+---
+
+## development conventions
+
+* Two blank lines separate top-level functions, and a `# --- main ---` divider
+  marks where a one-shot script's execution begins (see `update_setup.sh`,
+  `install/install_packages_deb.sh`).
+* A tool meant to be both sourced (for its functions) and run directly (e.g.
+  `git_bm`, `git_sm`) wraps its logic in `main()` and guards it with
+  `if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then main "$@"; fi`.
+* A script meant to be sourced only (e.g. `load_dev_tools.sh`,
+  `utility_functions.sh`) runs its logic directly — no `main()`/guard needed.
+
+---
+
+## license
+
+[MIT](LICENSE)

@@ -8,10 +8,12 @@ DEV_DEBUG=true
 setup_files=( '.bashrc' '.gitconfig' '.vimrc' )
 backup_dir_name=".backup"
 
+
 # debug log helper
 log_debug() {
     [[ "$DEV_DEBUG" == "true" ]] && echo -e "\e[2m[SETUP-DEBUG] $1\e[0m"
 }
+
 
 # ask a yes/no question, enter selects the default (y or n), the end of the
 # input is a no
@@ -38,6 +40,9 @@ confirm() {
         *)    return 1 ;;
     esac
 }
+
+
+# --- main ---------------------------------------------------------------------
 
 # determine the absolute paths
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

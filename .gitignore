@@ -1,5 +1,6 @@
-# ignore everything by default, so local notes (TODO) and backups of the
-# files in ~ (they may contain private data) cannot be committed by accident
+# whitelist style - ignore everything by default, so local notes (TODO) and
+# backups of the files in ~ (they may contain private data) cannot be
+# committed by accident
 *
 # but descend into directories, otherwise nothing inside can be whitelisted
 !*/
@@ -19,3 +20,7 @@
 !README.md
 !LICENSE
 !.gitignore
+!.gitattributes
+
+# CI workflows
+!.github/workflows/*.yml

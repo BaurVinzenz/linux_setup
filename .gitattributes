@@ -1,0 +1,3 @@
+# normalize every text file to lf line endings on checkout, regardless of
+# the cloning machine's platform or local core.autocrlf/core.eol setting
+* text=auto eol=lf
